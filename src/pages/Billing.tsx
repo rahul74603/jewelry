@@ -289,6 +289,19 @@ export function InvoiceEditor() {
     [busy, B] = useState(false),
     [query, Q] = useState(""),
     [expand, X] = useState(-1);
+  // Stock top-up popup: a 0-stock search result opens this instead of a
+  // dead disabled button — add stock right here, then add the item.
+  const [topup, T] = useState<Product | null>(null),
+    [topQty, TQ] = useState(1),
+    [topReason, TR] = useState(""),
+    [topErr, TE] = useState(""),
+    [topBusy, TB] = useState(false);
+  const openTopup = (p: Product) => {
+    T(p);
+    TQ(1);
+    TR("");
+    TE("");
+  };
   // "Other…" GST %: the shopkeeper types any rate (e.g. 2.5%). Local UI
   // state only; the bill itself stores just the number.
   const [gstCustom, setGstCustom] = useState(false);
@@ -963,24 +976,29 @@ export function InvoiceEditor() {
                         .includes(query.toLowerCase()),
                     )
                     .slice(0, 6)
-                    .map((p) => (
-                      <button
-                        key={p.id}
-                        disabled={!p.stock && invoice.type !== "Estimate"}
-                        onClick={() => add(p)}
-                      >
-                        <span className="item-icon">
-                          <Package size={18} />
-                        </span>
-                        <span>
-                          <strong>{p.name}</strong>
-                          <small>
-                            {p.sku} · {p.metal} {p.purity} · {p.stock} pcs
-                          </small>
-                        </span>
-                        <Plus size={15} />
-                      </button>
-                    ))}
+                    .map((p) => {
+                      const out =
+                        !p.stock && invoice.type !== "Estimate";
+                      return (
+                        <button
+                          key={p.id}
+                          onClick={() => (out ? openTopup(p) : add(p))}
+                        >
+                          <span className="item-icon">
+                            <Package size={18} />
+                          </span>
+                          <span>
+                            <strong>{p.name}</strong>
+                            <small>
+                              {p.sku} · {p.metal} {p.purity} · {p.stock}{" "}
+                              pcs
+                              {out ? " · Stock badhao" : ""}
+                            </small>
+                          </span>
+                          <Plus size={15} />
+                        </button>
+                      );
+                    })}
                   {!data.products.some((p) =>
                     (p.name + p.sku)
                       .toLowerCase()
@@ -992,6 +1010,69 @@ export function InvoiceEditor() {
                   )}
                 </div>
               )}
+              <Modal
+                open={!!topup}
+                title={
+                  topup ? `Stock badhao — ${topup.name}` : "Stock badhao"
+                }
+                description="Kitne pieces aaye hain? Wajah ke saath likho — stock judte hi item bill me jod sakte ho."
+                onClose={() => T(null)}
+              >
+                {topup && (
+                  <form
+                    data-saving={topBusy}
+                    onSubmit={async (ev) => {
+                      ev.preventDefault();
+                      TB(true);
+                      try {
+                        await perform("adjust", {
+                          id: key(),
+                          productId: topup.id,
+                          delta: topQty,
+                          reason: topReason,
+                        });
+                        notify("Stock badh gaya — ab item jod sakte ho.");
+                        T(null);
+                      } catch (e) {
+                        TE(err(e));
+                      } finally {
+                        TB(false);
+                      }
+                    }}
+                  >
+                    <div className="form-grid">
+                      <Field label="Kitne pieces badhane hain">
+                        <input
+                          type="number"
+                          min={1}
+                          step={1}
+                          required
+                          value={topQty}
+                          onChange={(e) => TQ(+e.target.value)}
+                        />
+                      </Field>
+                      <Field label="Wajah">
+                        <input
+                          required
+                          maxLength={200}
+                          value={topReason}
+                          onChange={(e) => TR(e.target.value)}
+                          placeholder="e.g. Naya maal aaya"
+                        />
+                      </Field>
+                    </div>
+                    <p className="muted">
+                      Abhi stock: {topup.stock} pcs · {topup.sku}
+                    </p>
+                    <Problem message={topErr} />
+                    <div className="modal-actions">
+                      <button className="btn primary" disabled={topBusy}>
+                        {topBusy ? "Badha rahe hain…" : "Stock badhao"}
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </Modal>
               {!invoice.items.length ? (
                 <div className="item-placeholder">
                   <ReceiptText size={25} />
