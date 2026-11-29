@@ -7,7 +7,7 @@ import {
   accountDelta,
 } from "../../functions/src/core/documents";
 import { paymentStatus } from "../../functions/src/core/billing";
-import { day, rupee, cash } from "../lib/format";
+import { day, rupee, cash, levyRate, rateText } from "../lib/format";
 import { amountInWords, pageRule } from "../lib/paper";
 import "./invoice.css";
 const money = (p: number) => rupee(p, 2);
@@ -155,10 +155,18 @@ function Breakdown({ bill: b, credit }: { bill: Invoice; credit: boolean }) {
     ["Discount", "discountPaise"],
   ];
   const gst = b.type === "GST invoice",
-    levies = new Map<string, number>();
+    levies = new Map<string, number>(),
+    // The rate each levy was charged at, from the lines that carry it —
+    // CGST/SGST each half the bill GST %, IGST the whole % (3% -> 1.5% +
+    // 1.5%), so the split is printed on the bill like a tax invoice.
+    levyRates = new Map<string, Set<number>>();
   for (const l of b.lines)
-    for (const [name, sum] of Object.entries(l.components ?? {}))
+    for (const [name, sum] of Object.entries(l.components ?? {})) {
       levies.set(name, (levies.get(name) ?? 0) + sum);
+      const rates = levyRates.get(name) ?? new Set<number>();
+      rates.add(levyRate(name, l.taxPercent));
+      levyRates.set(name, rates);
+    }
   return (
     <section>
       <h3 className="paper-kicker">Amount summary</h3>
@@ -181,7 +189,14 @@ function Breakdown({ bill: b, credit }: { bill: Invoice; credit: boolean }) {
         />
         {gst &&
           (levies.size ? (
-            [...levies].map(([t, v]) => <Figure key={t} label={t} amount={v} />)
+            [...levies].map(([t, v]) => {
+              const rates = levyRates.get(t),
+                label =
+                  rates && rates.size === 1
+                    ? `${t} ${rateText([...rates][0])}%`
+                    : t;
+              return <Figure key={t} label={label} amount={v} />;
+            })
           ) : (
             <Figure label="GST (as recorded)" amount={b.taxPaise} />
           ))}
