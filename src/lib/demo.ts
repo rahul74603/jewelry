@@ -108,6 +108,10 @@ export function seedDemo(): Workspace {
     ...makeProfile("Sample Jewellery Studio", "Studio Owner", ""),
     mobile: "",
     address: "",
+    // Sample GSTIN (clearly fake: AAAAA0000A) so demo bills show the
+    // shop's GSTIN on the receipt, like a real registered shop's bill.
+    gstRegistered: true,
+    gstin: "08AAAAA0000A1Z9",
     setupComplete: true,
   };
   const w = emptyWorkspace(profile);
