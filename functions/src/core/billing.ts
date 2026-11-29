@@ -13,8 +13,9 @@ import {
 const D = (n: Decimal.Value) => new Decimal(n);
 export const paise = (r: Decimal.Value) =>
   D(r).times(100).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toNumber();
-/** GST % choices offered on the Billing screen. */
-export const GST_PERCENT_OPTIONS = [5, 10, 15, 20] as const;
+/** GST % choices offered on the Billing screen. 3% first: it is the
+ * statutory rate for gold jewellery, so it is the one shopkeepers pick most. */
+export const GST_PERCENT_OPTIONS = [3, 5, 10, 15, 20] as const;
 /** Default GST % for a new GST invoice: the shop's latest tax-rule percent
  * when it is one of the offered choices, otherwise 5%. */
 export function defaultGstPercent(profile: Pick<Profile, "taxes">): number {
