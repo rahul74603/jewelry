@@ -92,10 +92,12 @@ import {
 } from "../components/ui";
 // The shop's home state, from its GSTIN — a new GST bill starts here, so
 // a local sale shows CGST + SGST by default; the shopkeeper can still
-// pick another state for an inter-state sale (IGST).
+// pick another state for an inter-state sale (IGST). Madhya Pradesh is
+// the fallback default: our shops are local, so the 3% splits into
+// 1.5% + 1.5% by itself even if nobody changes anything.
 function homeState(profile: { gstin?: string }): string {
   const code = (profile.gstin ?? "").slice(0, 2);
-  return supplyStates[code] ? code : "";
+  return supplyStates[code] ? code : "23";
 }
 export function Invoices() {
   const { data, perform } = useShop(),
