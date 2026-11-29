@@ -63,3 +63,9 @@ export const utcLocalInput = (date: Date) =>
   new Date(date.getTime() - date.getTimezoneOffset() * 60000)
     .toISOString()
     .slice(0, 16);
+// GST levy rate printed on the bill: CGST/SGST are each half the bill's
+// GST %, IGST is the whole % (3% -> CGST 1.5% + SGST 1.5%).
+export const levyRate = (levy: string, taxPercent: number) =>
+  levy === "IGST" ? taxPercent : taxPercent / 2;
+// A rate with no trailing zeros: 1.5, 2.5, 1.25, 3.
+export const rateText = (n: number) => String(Number(n.toFixed(2)));
