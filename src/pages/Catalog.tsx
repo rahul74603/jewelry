@@ -269,10 +269,16 @@ function ProductForm({ close }: { close: () => void }) {
     </form>
   );
 }
-function ProductDetail({ product: p }: { product: Product }) {
+function ProductDetail({
+  product: p,
+  startAdjust = false,
+}: {
+  product: Product;
+  startAdjust?: boolean;
+}) {
   const { perform } = useShop(),
     notify = useToast(),
-    [adj, A] = useState(false),
+    [adj, A] = useState(startAdjust),
     [qty, Q] = useState(1),
     [reason, R] = useState(""),
     [e, E] = useState(""),
@@ -478,6 +484,26 @@ export function Inventory() {
             sort: (p) => p.stock,
           },
           {
+            // One tap: the stock-update popup opens with the adjust form
+            // already open — no error, no detour through the details.
+            label: "Update",
+            value: (p) => (
+              <button
+                className="btn outline"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  P({ item: p.id, adjust: "1" });
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ")
+                    e.stopPropagation();
+                }}
+              >
+                + Stock
+              </button>
+            ),
+          },
+          {
             label: "Unit cost",
             value: (p) => cash(p.cost),
             sort: (p) => p.cost,
@@ -502,7 +528,12 @@ export function Inventory() {
         routePanel
         onClose={closePanel}
       >
-        {chosen && <ProductDetail product={chosen} />}
+        {chosen && (
+          <ProductDetail
+            product={chosen}
+            startAdjust={params.has("adjust")}
+          />
+        )}
       </Modal>
     </>
   );
