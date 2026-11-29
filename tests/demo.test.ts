@@ -131,3 +131,32 @@ describe("demo workspace persistence", () => {
     }
   });
 });
+
+describe("stock adjustments (quick stock popup)", () => {
+  it("adds pieces to a product", () => {
+    const store = memoryStore();
+    const w = loadDemoWorkspace(store);
+    const p = w.products[0];
+    const next = demoMutation(w, "adjust", {
+      id: "adj-1",
+      productId: p.id,
+      delta: 2,
+      reason: "Naya maal aaya",
+    });
+    expect(next.products[0].stock).toBe(p.stock + 2);
+  });
+
+  it("refuses an adjustment that would make stock negative", () => {
+    const store = memoryStore();
+    const w = loadDemoWorkspace(store);
+    const p = w.products[0];
+    expect(() =>
+      demoMutation(w, "adjust", {
+        id: "adj-2",
+        productId: p.id,
+        delta: -(p.stock + 1),
+        reason: "Galat entry",
+      }),
+    ).toThrow("Adjustment would create negative stock.");
+  });
+});
