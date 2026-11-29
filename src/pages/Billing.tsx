@@ -289,6 +289,9 @@ export function InvoiceEditor() {
     [busy, B] = useState(false),
     [query, Q] = useState(""),
     [expand, X] = useState(-1);
+  // "Other…" GST %: the shopkeeper types any rate (e.g. 2.5%). Local UI
+  // state only; the bill itself stores just the number.
+  const [gstCustom, setGstCustom] = useState(false);
   // 01 Customer — typed right on the bill. Drafts / duplicates /
   // converted estimates reopen with their customer already filled in.
   const [custName, setCustName] = useState(
@@ -376,6 +379,14 @@ export function InvoiceEditor() {
     invoice.type === "GST invoice" && invoice.gstPercent === undefined
       ? { ...invoice, gstPercent: defaultGstPercent(data.profile) }
       : invoice;
+  // Rate shown in the GST % selector: the bill's own %, else the shop
+  // default. Anything outside the preset list is a custom rate.
+  const shownGstPercent =
+    invoice.gstPercent ?? defaultGstPercent(data.profile);
+  const gstPercentIsPreset = (
+    GST_PERCENT_OPTIONS as readonly number[]
+  ).includes(shownGstPercent);
+  const showCustomGst = gstCustom || !gstPercentIsPreset;
   // Preview for an advance whose customer is typed above but not yet
   // saved: the calc needs a customer record to exist, so preview
   // against a stand-in with the typed details. Finalize and drafts
@@ -873,17 +884,42 @@ export function InvoiceEditor() {
               {invoice.type === "GST invoice" && (
                 <Field label="GST %">
                   <Select
-                    value={
-                      invoice.gstPercent ?? defaultGstPercent(data.profile)
-                    }
-                    onChange={(e) => change("gstPercent", +e.target.value)}
+                    value={showCustomGst ? "other" : shownGstPercent}
+                    onChange={(e) => {
+                      if (e.target.value === "other") {
+                        setGstCustom(true);
+                      } else {
+                        setGstCustom(false);
+                        change("gstPercent", +e.target.value);
+                      }
+                    }}
                   >
                     {GST_PERCENT_OPTIONS.map((p) => (
                       <option key={p} value={p}>
                         {p}%
                       </option>
                     ))}
+                    <option value="other">Other…</option>
                   </Select>
+                </Field>
+              )}
+              {invoice.type === "GST invoice" && showCustomGst && (
+                <Field label="Custom GST %" hint="0–100 ke beech koi bhi rate">
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min={0}
+                    max={100}
+                    step={0.1}
+                    value={shownGstPercent}
+                    onChange={(e) => {
+                      const v =
+                        e.target.value === "" ? 0 : e.target.valueAsNumber;
+                      if (!Number.isNaN(v)) {
+                        change("gstPercent", Math.min(100, Math.max(0, v)));
+                      }
+                    }}
+                  />
                 </Field>
               )}
             </div>
