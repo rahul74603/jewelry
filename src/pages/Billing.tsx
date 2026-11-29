@@ -90,6 +90,13 @@ import {
   Avatar,
   GemMark,
 } from "../components/ui";
+// The shop's home state, from its GSTIN — a new GST bill starts here, so
+// a local sale shows CGST + SGST by default; the shopkeeper can still
+// pick another state for an inter-state sale (IGST).
+function homeState(profile: { gstin?: string }): string {
+  const code = (profile.gstin ?? "").slice(0, 2);
+  return supplyStates[code] ? code : "";
+}
 export function Invoices() {
   const { data, perform } = useShop(),
     notify = useToast();
@@ -276,6 +283,7 @@ export function InvoiceEditor() {
       id: key(),
       customerId: "",
       type: params.has("estimate") ? "Estimate" : "Non-GST bill",
+      placeOfSupply: homeState(data.profile),
       items: [],
       paid: 0,
       settlement: "part",
@@ -858,6 +866,11 @@ export function InvoiceEditor() {
                         s.gstPercent === undefined
                           ? { gstPercent: defaultGstPercent(data.profile) }
                           : {}),
+                        // ...and with the shop's home state, so a local
+                        // sale shows CGST + SGST by default.
+                        ...(type === "GST invoice"
+                          ? { placeOfSupply: homeState(data.profile) }
+                          : {}),
                       };
                     });
                     E("");
@@ -1117,6 +1130,17 @@ export function InvoiceEditor() {
                             }
                           />
                         </Field>
+                        <Field label="Discount (₹)">
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={l.discount}
+                            onChange={(e) =>
+                              setLine(n, { discount: +e.target.value })
+                            }
+                          />
+                        </Field>
                         <div>
                           <small>Applied rate / g</small>
                           <strong>
@@ -1165,7 +1189,6 @@ export function InvoiceEditor() {
                               ["wastagePct", "Wastage %"],
                               ["stoneValue", "Stone value / piece (₹)"],
                               ["otherCharges", "Other charges / piece (₹)"],
-                              ["discount", "Line discount (₹)"],
                             ] as const
                           ).map(([k, t]) => (
                             <Field key={k} label={t}>
