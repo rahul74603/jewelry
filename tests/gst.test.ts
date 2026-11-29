@@ -102,14 +102,26 @@ describe("Manual GST % on the Billing screen", () => {
     expect(b.lines[0].taxPercent).toBe(15);
     expect(b.taxPaise).toBe(374400);
   });
+  it("charges 3% when the shopkeeper picks the jewellery rate", () => {
+    const b = calculateInvoice(
+      data(),
+      { ...input(), gstPercent: 3 },
+      date,
+      "GST-2b",
+    );
+    expect(b.lines[0].taxPercent).toBe(3);
+    expect(b.taxPaise).toBe(74880);
+  });
   it("still falls back to the HSN rule when no manual % is set", () => {
     const b = calculateInvoice(data(), input(), date, "GST-3");
     expect(b.lines[0].taxPercent).toBe(2.5);
     expect(b.taxPaise).toBe(62400);
   });
-  it("defaults to the shop's latest rule when it is 5/10/15/20, else 5%", () => {
+  it("defaults to the shop's latest rule when it is 3/5/10/15/20, else 5%", () => {
     const d = data();
     expect(defaultGstPercent(d.profile)).toBe(5);
+    d.profile.taxes = [{ hsn: "7113", percent: 3, effective: "2026-01-01" }];
+    expect(defaultGstPercent(d.profile)).toBe(3);
     d.profile.taxes = [{ hsn: "7113", percent: 10, effective: "2026-01-01" }];
     expect(defaultGstPercent(d.profile)).toBe(10);
     d.profile.taxes = [

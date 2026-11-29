@@ -50,6 +50,9 @@ describe("demo workspace persistence", () => {
     const w = loadDemoWorkspace(store);
     expect(w.products.length).toBeGreaterThan(0);
     expect(w.profile.shopName).toBe("Sample Jewellery Studio");
+    // Demo bills show the shop GSTIN on the receipt.
+    expect(w.profile.gstRegistered).toBe(true);
+    expect(w.profile.gstin).toBe("08AAAAA0000A1Z9");
     expect(store.raw(DEMO_WORKSPACE_KEY)).not.toBeNull();
     expect(saved(store).profile.shopName).toBe("Sample Jewellery Studio");
   });
