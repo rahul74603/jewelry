@@ -1872,6 +1872,13 @@ td.muted {
 .line-nums > div > strong {
   display: block;
 }
+.line-making {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: 15px;
+  margin: 0 0 12px;
+}
 .line-nums .field input {
   padding: 5px;
   min-height: 31px;
