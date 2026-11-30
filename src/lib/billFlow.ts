@@ -126,15 +126,18 @@ export type QuickAddFields = {
   weight: number;
   /** Lagat — unit purchase cost (₹) typed on the bill. */
   lagat: number;
-  /** Making amount (₹, Fixed). */
+  /** Making amount — ₹, ₹/gram or % depending on makingMode. */
   making: number;
+  /** Making mode chosen on the bill (Fixed by default). */
+  makingMode?: "Fixed" | "Per gram" | "Percentage";
 };
 
 /**
  * Build the stock product for a new item typed on the bill. One piece
  * (stock 1 — the piece being sold), cost = the lagat typed on the
- * bill, making Fixed. Name + SKU are generated so the shopkeeper
- * never has to invent them; the schema still validates everything.
+ * bill, making as typed (Fixed by default). Name + SKU are generated
+ * so the shopkeeper never has to invent them; the schema still
+ * validates everything.
  */
 export function buildQuickProduct(f: QuickAddFields): Product {
   const sku =
@@ -156,7 +159,7 @@ export function buildQuickProduct(f: QuickAddFields): Product {
     deduction: 0,
     stock: 1,
     cost: f.lagat,
-    makingMode: "Fixed",
+    makingMode: f.makingMode ?? "Fixed",
     making: f.making,
     hsn: "",
     huid: "",
