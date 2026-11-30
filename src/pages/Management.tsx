@@ -71,6 +71,12 @@ import {
 } from "../lib/autoBackup";
 import { fetchLatestServerBackup, getServerBackupStatus } from "../lib/serverBackup";
 import {
+  loadLastSyncAt,
+  loadShopId,
+  loadSyncReason,
+  syncFailureText,
+} from "../lib/recordSync";
+import {
   accountDocuments,
   allocations,
 } from "../../functions/src/core/documents";
@@ -359,6 +365,10 @@ function BackupRestoreSection() {
     // server cloud backup status (no Drive, no folder pick) — refreshed
     // when this section opens.
     [serverBackupStatus, setServerBackupStatus] = useState(() => getServerBackupStatus()),
+    // record sync status (PC + mobile one shop) — same refresh point.
+    [syncShop, setSyncShop] = useState<string | null>(() => loadShopId()),
+    [syncLast, setSyncLast] = useState<string | null>(() => loadLastSyncAt()),
+    [syncReason, setSyncReason] = useState<string | null>(() => loadSyncReason()),
     [autoStatus, setAutoStatus] = useState<AutoBackupStatus | null>(null),
     [autoBusy, setAutoBusy] = useState(false);
   const autoSupported = isAutoBackupSupported();
@@ -370,6 +380,9 @@ function BackupRestoreSection() {
   useEffect(() => {
     void refreshAutoStatus();
     setServerBackupStatus(getServerBackupStatus());
+    setSyncShop(loadShopId());
+    setSyncLast(loadLastSyncAt());
+    setSyncReason(loadSyncReason());
   }, []);
   /**
    * Automatic 02:00 AM backup toggle (default OFF). Turning it ON
@@ -701,6 +714,15 @@ function BackupRestoreSection() {
             : "Cloud backup pending — agle app open par dobara try hoga"}
         </p>
       )}
+      <p className="muted">
+        PC + mobile sync:{" "}
+        {syncShop
+          ? syncLast
+            ? `judaa hua — last sync ${day(new Date(syncLast).getTime())}`
+            : "judaa hua — abhi tak sync nahi hua"
+          : "abhi juda nahi hai — Master app se PC jodo"}
+        {syncShop && syncReason ? ` (${syncFailureText(syncReason)})` : ""}
+      </p>
       <h3 className="spaced">Restore from a backup file</h3>
       <p className="muted">
         Choose a backup file from this phone (or one received on WhatsApp /
