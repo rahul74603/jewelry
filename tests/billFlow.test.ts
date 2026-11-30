@@ -190,6 +190,22 @@ describe("Bill-screen quick-add (section 02)", () => {
     expect(w.products[0].cost).toBe(95000);
   });
 
+  it("keeps the making mode chosen on the bill (Percentage / Per gram)", () => {
+    const p = buildQuickProduct({
+      category: "Rings",
+      type: "Band",
+      metal: "Gold",
+      purity: "22K",
+      rate: 998,
+      weight: 5,
+      lagat: 4000,
+      making: 10,
+      makingMode: "Percentage",
+    });
+    expect(p.makingMode).toBe("Percentage");
+    expect(p.making).toBe(10);
+  });
+
   it("the rate typed on the bill becomes the current rate, and the next bill pre-fills it", () => {
     let w = fresh();
     expect(prefillRate(w.rates, "Gold", "22K")).toBeUndefined();
