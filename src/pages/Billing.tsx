@@ -351,6 +351,8 @@ export function InvoiceEditor() {
   const [qaWeight, setQaWeight] = useState("");
   const [qaLagat, setQaLagat] = useState("");
   const [qaMaking, setQaMaking] = useState("");
+  const [qaMakingMode, setQaMakingMode] =
+    useState<LineInput["makingMode"]>("Fixed");
   const [qaDiscount, setQaDiscount] = useState("");
   const [qaBusy, setQaBusy] = useState(false);
   // Rate typed in place to fix a missing-rate warning, keyed by
@@ -731,6 +733,7 @@ export function InvoiceEditor() {
         weight,
         lagat,
         making,
+        makingMode: qaMakingMode,
       });
       await perform("product", product);
       const rateRec = rateUpsertFor(data.rates, metal, purity, rate);
@@ -1169,32 +1172,44 @@ export function InvoiceEditor() {
                           </strong>
                         </div>
                       </div>
+                      <div className="line-making">
+                        <Field label="Making calculation">
+                          <Select
+                            value={l.makingMode}
+                            onChange={(e) =>
+                              setLine(n, {
+                                makingMode: e.target
+                                  .value as LineInput["makingMode"],
+                              })
+                            }
+                          >
+                            <option>Fixed</option>
+                            <option>Per gram</option>
+                            <option>Percentage</option>
+                          </Select>
+                        </Field>
+                        <Field label="Making amount / rate">
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={l.making}
+                            onChange={(e) =>
+                              setLine(n, { making: +e.target.value })
+                            }
+                          />
+                        </Field>
+                      </div>
                       <button
                         className="text-link"
                         onClick={() => X(expand === n ? -1 : n)}
                       >
-                        {expand === n ? "Hide" : "Adjust"} making & charges
+                        {expand === n ? "Hide" : "Adjust"} charges
                       </button>
                       {expand === n && (
                         <div className="form-grid charges">
-                          <Field label="Making calculation">
-                            <Select
-                              value={l.makingMode}
-                              onChange={(e) =>
-                                setLine(n, {
-                                  makingMode: e.target
-                                    .value as LineInput["makingMode"],
-                                })
-                              }
-                            >
-                              <option>Fixed</option>
-                              <option>Per gram</option>
-                              <option>Percentage</option>
-                            </Select>
-                          </Field>
                           {(
                             [
-                              ["making", "Making amount / rate"],
                               ["wastagePct", "Wastage %"],
                               ["stoneValue", "Stone value / piece (₹)"],
                               ["otherCharges", "Other charges / piece (₹)"],
@@ -1410,6 +1425,20 @@ export function InvoiceEditor() {
                     onChange={(e) => setQaMaking(e.target.value)}
                     placeholder="e.g. 500"
                   />
+                </Field>
+                <Field label="Making calculation">
+                  <Select
+                    value={qaMakingMode}
+                    onChange={(e) =>
+                      setQaMakingMode(
+                        e.target.value as LineInput["makingMode"],
+                      )
+                    }
+                  >
+                    <option>Fixed</option>
+                    <option>Per gram</option>
+                    <option>Percentage</option>
+                  </Select>
                 </Field>
                 <Field label="Discount (₹)">
                   <input
