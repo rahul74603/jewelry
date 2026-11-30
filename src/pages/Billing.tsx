@@ -1452,7 +1452,7 @@ export function InvoiceEditor() {
                 </Field>
               </div>
               <button
-                className="btn outline full-btn"
+                className="btn outline full-btn quick-add-btn"
                 disabled={qaBusy}
                 onClick={quickAdd}
               >
