@@ -467,11 +467,22 @@ export function demoMutation(
         source.convertedTo)
     )
       throw Error("Estimate is no longer available.");
+    // Record sync (v1.0.66): a number reserved from the shop's server
+    // counter wins over the local count, so the phone and the PC never
+    // print the same bill number. The reserve lives in the app, so a
+    // bad or missing value simply falls back to the local number.
+    const serverNumber = (raw as { serverNumber?: unknown } | null)?.serverNumber;
+    const number =
+      typeof serverNumber === "string" &&
+      serverNumber.length >= 1 &&
+      serverNumber.length <= 80
+        ? serverNumber
+        : documentNumber(d.profile, i.type, 1001 + d.invoices.length);
     const b = calculateInvoice(
       d,
       i,
       at,
-      documentNumber(d.profile, i.type, 1001 + d.invoices.length),
+      number,
     );
     assertReviewedPayment(b, confirmation);
     assertDraftPayment(
