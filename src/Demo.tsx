@@ -19,6 +19,7 @@ import {
   maybeCheckLatest,
   type UpdateAvailable,
 } from "./lib/appUpdate";
+import { afterMutation, syncOnOpen } from "./lib/recordSync";
 import {
   cancelUpdateNotification,
   requestUpdateNotificationPermission,
@@ -101,6 +102,22 @@ export default function Demo() {
           setNotifyAsk(false);
           await cancelUpdateNotification();
         }
+        // Record sync (PC + mobile one shop, v1.0.66): download bills
+        // the other device made, flush our queued bills, refill the
+        // number reserve. Same tick as the heartbeat — on open, on
+        // foreground, every 5 minutes. Best-effort: a failure never
+        // breaks the shop, and an unchanged workspace is never re-saved.
+        try {
+          const res = await syncOnOpen(ref.current, deviceId);
+          if (!alive) return;
+          if (res.joined && res.workspace !== ref.current) {
+            ref.current = res.workspace;
+            saveDemoWorkspace(res.workspace);
+            setData(res.workspace);
+          }
+        } catch {
+          // Sync must never break the shop.
+        }
       } catch {
         // Heartbeat + update check must never break the shop.
       }
@@ -151,10 +168,16 @@ export default function Demo() {
           data,
           demo: true,
           perform: async (a, p) => {
-            const next = demoMutation(ref.current, a, p);
+            const prev = ref.current;
+            const next = demoMutation(prev, a, p);
             ref.current = next;
             saveDemoWorkspace(next);
             setData(next);
+            // Record sync: queue the bill / void / delete for the
+            // other device and try to upload it at once. Fire-and-
+            // forget — the counter flow already succeeded and never
+            // waits on sync.
+            void afterMutation(a, p, prev, next);
           },
         }}
       >
