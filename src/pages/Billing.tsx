@@ -848,7 +848,7 @@ export function InvoiceEditor() {
                   placeholder="e.g. Ramesh Kumar"
                 />
               </Field>
-              <Field label="Mobile number">
+              <Field label="Mobile number (optional)">
                 <input
                   value={custPhone}
                   onChange={(e) => onCustPhone(e.target.value)}
@@ -856,7 +856,7 @@ export function InvoiceEditor() {
                   inputMode="tel"
                 />
               </Field>
-              <Field label="Address" full>
+              <Field label="Address (optional)" full>
                 <input
                   value={custAddress}
                   onChange={(e) => setCustAddress(e.target.value)}
@@ -1122,6 +1122,22 @@ export function InvoiceEditor() {
               ) : (
                 invoice.items.map((l, n) => {
                   const p = data.products.find((p) => p.id === l.productId);
+                  const lineCalc = preview.b?.lines[n];
+                  const makingTxt = lineCalc?.makingPaise
+                    ? `Making ${rupee(lineCalc.makingPaise, 2)}${
+                        l.makingMode === "Percentage"
+                          ? ` (${l.making}%)`
+                          : l.makingMode === "Per gram"
+                            ? ` (₹${l.making}/g)`
+                            : ""
+                      }`
+                    : "";
+                  const discountTxt = lineCalc?.discountPaise
+                    ? `Discount ${rupee(lineCalc.discountPaise, 2)}`
+                    : "";
+                  const summaryTxt = [makingTxt, discountTxt]
+                    .filter(Boolean)
+                    .join(" · ");
                   return (
                     <div className="bill-line" key={l.productId}>
                       <div className="row-between">
@@ -1157,17 +1173,6 @@ export function InvoiceEditor() {
                             }
                           />
                         </Field>
-                        <Field label="Discount (₹)">
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            value={l.discount}
-                            onChange={(e) =>
-                              setLine(n, { discount: +e.target.value })
-                            }
-                          />
-                        </Field>
                         <div>
                           <small>Applied rate / g</small>
                           <strong>
@@ -1187,34 +1192,9 @@ export function InvoiceEditor() {
                           </strong>
                         </div>
                       </div>
-                      <div className="line-making">
-                        <Field label="Making calculation">
-                          <Select
-                            value={l.makingMode}
-                            onChange={(e) =>
-                              setLine(n, {
-                                makingMode: e.target
-                                  .value as LineInput["makingMode"],
-                              })
-                            }
-                          >
-                            <option>Fixed</option>
-                            <option>Per gram</option>
-                            <option>Percentage</option>
-                          </Select>
-                        </Field>
-                        <Field label={makingAmountLabel(l.makingMode)}>
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            value={l.making}
-                            onChange={(e) =>
-                              setLine(n, { making: +e.target.value })
-                            }
-                          />
-                        </Field>
-                      </div>
+                      {summaryTxt && (
+                        <p className="line-summary">{summaryTxt}</p>
+                      )}
                       <button
                         className="text-link"
                         onClick={() => X(expand === n ? -1 : n)}
@@ -1225,9 +1205,9 @@ export function InvoiceEditor() {
                         <div className="form-grid charges">
                           {(
                             [
-                              ["wastagePct", "Wastage %"],
-                              ["stoneValue", "Stone value / piece (₹)"],
-                              ["otherCharges", "Other charges / piece (₹)"],
+                              ["wastagePct", "Wastage % (optional)"],
+                              ["stoneValue", "Stone value / piece (₹) (optional)"],
+                              ["otherCharges", "Other charges / piece (₹) (optional)"],
                             ] as const
                           ).map(([k, t]) => (
                             <Field key={k} label={t}>
@@ -1411,7 +1391,7 @@ export function InvoiceEditor() {
                     placeholder="e.g. 11440"
                   />
                 </Field>
-                <Field label="Lagat — khareed bhav (₹)">
+                <Field label="Lagat — khareed bhav (₹) (optional)">
                   <input
                     type="number"
                     min="0"
@@ -1431,7 +1411,7 @@ export function InvoiceEditor() {
                     placeholder="e.g. 5"
                   />
                 </Field>
-                <Field label={makingAmountLabel(qaMakingMode)}>
+                <Field label={`${makingAmountLabel(qaMakingMode)} (optional)`}>
                   <input
                     type="number"
                     min="0"
@@ -1455,7 +1435,7 @@ export function InvoiceEditor() {
                     <option>Percentage</option>
                   </Select>
                 </Field>
-                <Field label="Discount (₹)">
+                <Field label="Discount (₹) (optional)">
                   <input
                     type="number"
                     min="0"
@@ -1467,7 +1447,7 @@ export function InvoiceEditor() {
                 </Field>
               </div>
               <button
-                className="btn outline full-btn quick-add-btn"
+                className="btn primary full-btn quick-add-btn"
                 disabled={qaBusy}
                 onClick={quickAdd}
               >
@@ -1553,7 +1533,7 @@ export function InvoiceEditor() {
                   </Select>
                 </Field>
               )}
-              <Field label="Amount received (₹)">
+              <Field label="Amount received (₹) (optional)">
                 <input
                   type="number"
                   min="0"
