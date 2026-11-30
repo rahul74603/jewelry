@@ -10,6 +10,7 @@ import {
 } from "../lib/licenseAdmin";
 import { isLicenseAdminConfigured } from "../lib/licenseServer";
 import { transferServerBackup } from "../lib/serverBackup";
+import { pairShopDevices } from "../lib/recordSync";
 import { err } from "../lib/format";
 import { Modal, Problem } from "./ui";
 
@@ -126,6 +127,11 @@ export default function LicensesDashboard({
   const [transferFrom, setTransferFrom] = useState<Record<string, string>>(
     {},
   );
+  // PC + mobile pairing (record sync, v1.0.66): the shop phone's
+  // Device ID and the PC's Device ID, typed once by Ajay.
+  const [pairShop, setPairShop] = useState("");
+  const [pairMember, setPairMember] = useState("");
+  const [pairBusy, setPairBusy] = useState(false);
   // Issued-keys detail: the tapped row, with its unlock key hidden
   // behind "Key dikhao" until Ajay taps to reveal it.
   const [selected, setSelected] = useState<LocalRegisterRow | null>(null);
@@ -238,6 +244,42 @@ export default function LicensesDashboard({
       setError(err(e));
     } finally {
       setBusyId("");
+    }
+  };
+
+  /**
+   * PC + mobile pairing (Master only, record sync v1.0.66): join the
+   * shop's phone and its PC into one shop, so bills made on either
+   * show on both and no bill is ever lost. Same window.confirm
+   * pattern as Block/Unblock/Transfer above; success is an inline
+   * note like the error line, failure goes to it. After pairing,
+   * the PC still needs one "Cloud backup se restore" for the old
+   * bills — new bills sync on their own after that.
+   */
+  const pairDevices = async () => {
+    const shopId = pairShop.trim();
+    const memberId = pairMember.trim();
+    if (!shopId || !memberId) return;
+    if (
+      !window.confirm(
+        `Dukaan ke phone ${shopId} aur PC ${memberId} ko ek hi hisaab se joden? Pair karne ke baad PC par "Cloud backup se restore" se dukaan ka purana hisaab laana hoga — uske baad naye bill apne aap sync honge.`,
+      )
+    )
+      return;
+    setPairBusy(true);
+    setError("");
+    setNote("");
+    try {
+      const res = await pairShopDevices(shopId, memberId);
+      setNote(
+        `PC jud gaya — dukaan me ab ${res.members.length} device hain. PC par "Cloud backup se restore" karo, phir naye bill apne aap sync honge.`,
+      );
+      setPairShop("");
+      setPairMember("");
+    } catch (e) {
+      setError(err(e));
+    } finally {
+      setPairBusy(false);
     }
   };
 
@@ -369,6 +411,48 @@ export default function LicensesDashboard({
                 ))}
               </div>
             )}
+          </div>
+        )}
+        {connected && (
+          <div className="auth-form">
+            <h2>PC + mobile ek dukaan (record sync)</h2>
+            <p className="muted">
+              Dukaan ka phone aur PC ek hi hisaab se jodo — phir bill
+              kahi se banao, dono par dikhega, koi bill nahi khoyega.
+              PC ki Device ID PC par app kholkar Settings me dekho;
+              dukaan ke phone ki Device ID upar list me dikhti hai.
+            </p>
+            <div
+              style={{
+                display: "flex",
+                gap: "8px",
+                flexWrap: "wrap",
+              }}
+            >
+              <input
+                value={pairShop}
+                onChange={(e) => setPairShop(e.target.value)}
+                placeholder="Dukaan ke phone ki Device ID (XXXX-XXXX-XXXX)"
+                aria-label="Dukaan ke phone ki Device ID"
+                style={{ flex: "1 1 200px", minWidth: 0 }}
+              />
+              <input
+                value={pairMember}
+                onChange={(e) => setPairMember(e.target.value)}
+                placeholder="PC ki Device ID (XXXX-XXXX-XXXX)"
+                aria-label="PC ki Device ID"
+                style={{ flex: "1 1 200px", minWidth: 0 }}
+              />
+              <button
+                className="btn outline"
+                disabled={
+                  pairBusy || !pairShop.trim() || !pairMember.trim()
+                }
+                onClick={() => void pairDevices()}
+              >
+                {pairBusy ? "Jod rahe hain…" : "PC jodo"}
+              </button>
+            </div>
           </div>
         )}
         {register !== null && (
