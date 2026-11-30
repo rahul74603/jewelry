@@ -351,6 +351,7 @@ export function InvoiceEditor() {
   const [qaWeight, setQaWeight] = useState("");
   const [qaLagat, setQaLagat] = useState("");
   const [qaMaking, setQaMaking] = useState("");
+  const [qaDiscount, setQaDiscount] = useState("");
   const [qaBusy, setQaBusy] = useState(false);
   // Rate typed in place to fix a missing-rate warning, keyed by
   // "Metal Purity" (e.g. "Gold 22K").
@@ -684,7 +685,8 @@ export function InvoiceEditor() {
     const weight = Number(qaWeight),
       rate = Number(qaRate),
       lagat = Number(qaLagat || 0),
-      making = Number(qaMaking || 0);
+      making = Number(qaMaking || 0),
+      discount = Number(qaDiscount || 0);
     if (!category) {
       E("Category chuno ya likho.");
       return;
@@ -713,6 +715,10 @@ export function InvoiceEditor() {
       E("Lagat aur making 0 ya usse zyada honi chahiye.");
       return;
     }
+    if (discount < 0) {
+      E("Discount 0 ya usse zyada honi chahiye.");
+      return;
+    }
     setQaBusy(true);
     E("");
     try {
@@ -729,10 +735,11 @@ export function InvoiceEditor() {
       await perform("product", product);
       const rateRec = rateUpsertFor(data.rates, metal, purity, rate);
       if (rateRec) await perform("rate", rateRec);
-      I((s) => ({ ...s, items: [...s.items, newLine(product)] }));
+      I((s) => ({ ...s, items: [...s.items, { ...newLine(product), discount }] }));
       setQaWeight("");
       setQaLagat("");
       setQaMaking("");
+      setQaDiscount("");
       notify("Item bill me jud gaya.");
     } catch (e) {
       E(err(e));
@@ -1401,6 +1408,16 @@ export function InvoiceEditor() {
                     step="0.01"
                     value={qaMaking}
                     onChange={(e) => setQaMaking(e.target.value)}
+                    placeholder="e.g. 500"
+                  />
+                </Field>
+                <Field label="Discount (₹)">
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={qaDiscount}
+                    onChange={(e) => setQaDiscount(e.target.value)}
                     placeholder="e.g. 500"
                   />
                 </Field>
