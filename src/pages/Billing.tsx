@@ -55,6 +55,7 @@ import {
   isSale,
 } from "../../functions/src/core/documents";
 import { markSaved } from "../lib/navigation";
+import { takeReservedNumber } from "../lib/recordSync";
 import { useShop, useToast } from "../lib/store";
 import { newLine } from "../lib/demo";
 import {
@@ -796,7 +797,15 @@ export function InvoiceEditor() {
     E("");
     try {
       if (!review) throw Error("Review the payment before finalizing.");
-      await perform("invoice", review);
+      // Record sync (v1.0.66): the bill number comes from the reserved
+      // block when one is available — the phone and the PC then never
+      // print the same number. Empty reserve (or unpaired shop) falls
+      // back to the local number inside demoMutation.
+      const numbered = {
+        ...review,
+        serverNumber: takeReservedNumber(review.type) ?? undefined,
+      };
+      await perform("invoice", numbered);
       notify(
         invoice.type === "Estimate"
           ? "Estimate saved."
