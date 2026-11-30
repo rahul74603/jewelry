@@ -99,6 +99,21 @@ function homeState(profile: { gstin?: string }): string {
   const code = (profile.gstin ?? "").slice(0, 2);
   return supplyStates[code] ? code : "23";
 }
+// The making amount box means something different per mode, so its
+// label (and example) follows the mode — ₹ for Fixed, ₹/gram for
+// Per gram, % for Percentage. One making charge, never two.
+const makingAmountLabel = (mode: LineInput["makingMode"]) =>
+  mode === "Percentage"
+    ? "Making (%)"
+    : mode === "Per gram"
+      ? "Making (₹/gram)"
+      : "Making (₹)";
+const makingAmountExample = (mode: LineInput["makingMode"]) =>
+  mode === "Percentage"
+    ? "e.g. 10"
+    : mode === "Per gram"
+      ? "e.g. 100"
+      : "e.g. 500";
 export function Invoices() {
   const { data, perform } = useShop(),
     notify = useToast();
@@ -1188,7 +1203,7 @@ export function InvoiceEditor() {
                             <option>Percentage</option>
                           </Select>
                         </Field>
-                        <Field label="Making amount / rate">
+                        <Field label={makingAmountLabel(l.makingMode)}>
                           <input
                             type="number"
                             step="0.01"
@@ -1416,14 +1431,14 @@ export function InvoiceEditor() {
                     placeholder="e.g. 5"
                   />
                 </Field>
-                <Field label="Making (₹)">
+                <Field label={makingAmountLabel(qaMakingMode)}>
                   <input
                     type="number"
                     min="0"
                     step="0.01"
                     value={qaMaking}
                     onChange={(e) => setQaMaking(e.target.value)}
-                    placeholder="e.g. 500"
+                    placeholder={makingAmountExample(qaMakingMode)}
                   />
                 </Field>
                 <Field label="Making calculation">
