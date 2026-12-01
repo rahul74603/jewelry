@@ -32,7 +32,7 @@ import {
   currentRates,
   indiaDay,
   saleInvoices,
-  paymentStatus,
+  livePaymentStatus,
 } from "../../functions/src/core/billing";
 import { Avatar, Empty, Ingots, Select, Status, Icon } from "../components/ui";
 import { prepareAutoSms } from "../lib/autoSms";
@@ -218,7 +218,8 @@ export function SalesChart({ data }: { data: Workspace }) {
   );
 }
 export function InvoiceTable({ rows }: { rows: Invoice[] }) {
-  const nav = useNavigate();
+  const { data } = useShop(),
+    nav = useNavigate();
   return rows.length ? (
     <div className="table-scroll">
       <table className="invoices-table">
@@ -253,7 +254,7 @@ export function InvoiceTable({ rows }: { rows: Invoice[] }) {
               </td>
               <td className="right money">{rupee(i.totalPaise)}</td>
               <td>
-                <Status text={paymentStatus(i)} />
+                <Status text={livePaymentStatus(data, i)} />
               </td>
               <td>
                 <ChevronRight size={14} />
@@ -316,6 +317,12 @@ export default function Dashboard() {
         b.customer.id,
         (accounts.get(b.customer.id) ?? 0) + accountDelta(b),
       );
+  // Khata payments (baad me mili kist) reduce what the customer owes.
+  for (const p of data.khataPayments ?? [])
+    accounts.set(
+      p.customerId,
+      (accounts.get(p.customerId) ?? 0) - p.amountPaise,
+    );
   const outstanding = [...accounts.values()].reduce(
       (s, n) => s + Math.max(n, 0),
       0,
