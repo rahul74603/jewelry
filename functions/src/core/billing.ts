@@ -9,6 +9,7 @@ import {
   type Profile,
   type Workspace,
   type Rate,
+  type KhataPayment,
 } from "./model";
 const D = (n: Decimal.Value) => new Decimal(n);
 export const paise = (r: Decimal.Value) =>
@@ -289,4 +290,134 @@ export function paymentStatus(i: Invoice) {
           : i.paidPaise === 0
             ? "Unpaid"
             : "Partial";
+}
+
+/** Khata (udhar) payments for one customer, oldest first. */
+export function khataPaymentsFor(
+  data: Workspace,
+  customerId: string,
+): KhataPayment[] {
+  return (data.khataPayments ?? [])
+    .filter((p) => p.customerId === customerId)
+    .sort((a, b) =>
+      a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : 1,
+    );
+}
+
+/**
+ * Allocate a customer's khata payments to their unpaid sale bills, oldest
+ * bill first, tracking which payment covered how much of each bill. Pure —
+ * nothing is stored, so voiding a bill automatically shifts its payments
+ * to the next oldest unpaid bill. Advance receipts are NOT allocated per
+ * bill (they already reduce the customer's pot balance via accountDelta).
+ */
+export function allocateKhataPaymentsDetailed(
+  data: Workspace,
+  customerId: string,
+): Map<string, { payment: KhataPayment; amountPaise: number }[]> {
+  const bills = data.invoices
+    .filter(
+      (b) =>
+        isSale(b) &&
+        !b.voidedAt &&
+        b.customer?.id === customerId &&
+        b.balancePaise > 0,
+    )
+    .sort((a, b) =>
+      a.issuedAt < b.issuedAt
+        ? -1
+        : a.issuedAt > b.issuedAt
+          ? 1
+          : a.number < b.number
+            ? -1
+            : 1,
+    );
+  const payments = khataPaymentsFor(data, customerId);
+  const out = new Map<
+    string,
+    { payment: KhataPayment; amountPaise: number }[]
+  >();
+  let pIdx = 0;
+  let pLeft = payments.length ? payments[0].amountPaise : 0;
+  for (const b of bills) {
+    let need = b.balancePaise;
+    const list: { payment: KhataPayment; amountPaise: number }[] = [];
+    while (need > 0 && pIdx < payments.length) {
+      const take = Math.min(need, pLeft);
+      list.push({ payment: payments[pIdx], amountPaise: take });
+      need -= take;
+      pLeft -= take;
+      if (pLeft === 0) {
+        pIdx++;
+        pLeft = payments[pIdx]?.amountPaise ?? 0;
+      }
+    }
+    if (list.length) out.set(b.id, list);
+  }
+  return out;
+}
+
+/** BillId -> paise allocated from khata payments (totals of the detailed
+ * allocation above). */
+export function allocateKhataPayments(
+  data: Workspace,
+  customerId: string,
+): Map<string, number> {
+  const detailed = allocateKhataPaymentsDetailed(data, customerId);
+  return new Map(
+    [...detailed].map(([id, list]) => [
+      id,
+      list.reduce((s, x) => s + x.amountPaise, 0),
+    ]),
+  );
+}
+
+/** The kist payments that landed on one bill, oldest first. */
+export function billPayments(
+  data: Workspace,
+  bill: Invoice,
+): { payment: KhataPayment; amountPaise: number }[] {
+  if (!isSale(bill) || bill.voidedAt) return [];
+  return (
+    allocateKhataPaymentsDetailed(data, bill.customer?.id ?? "").get(
+      bill.id,
+    ) ?? []
+  );
+}
+
+/** What is still unpaid on one sale bill after khata payments (0 if none). */
+export function billRemainingPaise(data: Workspace, bill: Invoice): number {
+  if (!isSale(bill) || bill.voidedAt) return 0;
+  const allocated =
+    allocateKhataPayments(data, bill.customer?.id ?? "").get(bill.id) ?? 0;
+  return Math.max(0, bill.balancePaise - allocated);
+}
+
+/** A customer's total udhar: bill balances minus advance credits minus
+ * khata payments. Negative means the customer has account credit. */
+export function customerDuePaise(data: Workspace, customerId: string): number {
+  const invoicesDue = data.invoices
+    .filter(
+      (b) =>
+        !b.voidedAt && b.type !== "Estimate" && b.customer?.id === customerId,
+    )
+    .reduce((s, b) => s + accountDelta(b), 0);
+  const paid = khataPaymentsFor(data, customerId).reduce(
+    (s, p) => s + p.amountPaise,
+    0,
+  );
+  return invoicesDue - paid;
+}
+
+/** Live bill status: a bill fully paid via khata payments shows Paid, even
+ * though its snapshot balancePaise never changes after finalise. */
+export function livePaymentStatus(data: Workspace, bill: Invoice): string {
+  if (bill.voidedAt) return "Voided";
+  if (
+    isSale(bill) &&
+    bill.balancePaise > 0 &&
+    billRemainingPaise(data, bill) === 0
+  )
+    return "Paid";
+  return paymentStatus(bill);
 }
