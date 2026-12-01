@@ -43,12 +43,16 @@ import {
   assertDraftPayment,
   paise,
   paymentSelection,
-  paymentStatus,
   currentRates,
   defaultGstPercent,
   GST_PERCENT_OPTIONS,
+  billPayments,
+  billRemainingPaise,
+  customerDuePaise,
+  livePaymentStatus,
 } from "../../functions/src/core/billing";
 import { InvoiceReceipt } from "../components/InvoiceReceipt";
+import { KhataPayForm } from "../components/KhataPayForm";
 import {
   allocations,
   supplyStates,
@@ -201,7 +205,7 @@ export function Invoices() {
         <Records
           items={invoices}
           search={(i) =>
-            `${i.number} ${i.customer?.name ?? "Walk-in"} ${paymentStatus(i)}`
+            `${i.number} ${i.customer?.name ?? "Walk-in"} ${livePaymentStatus(data, i)}`
           }
           placeholder="Search number, customer or status…"
           action={(i) => nav("/billing/" + i.id)}
@@ -234,7 +238,7 @@ export function Invoices() {
             },
             {
               label: "Status",
-              value: (i) => <Status text={paymentStatus(i)} />,
+              value: (i) => <Status text={livePaymentStatus(data, i)} />,
             },
           ]}
         />
@@ -1702,7 +1706,8 @@ export function InvoiceDetail() {
     [deleting, setDeleting] = useState(false),
     [reason, R] = useState(""),
     [error, E] = useState(""),
-    [busy, B] = useState(false);
+    [busy, B] = useState(false),
+    [payOpen, setPayOpen] = useState(false);
   if (!b)
     return (
       <Empty
@@ -1712,10 +1717,14 @@ export function InvoiceDetail() {
         <Link to="/billing">Back to invoices</Link>
       </Empty>
     );
+  // Khata: kist payments that landed on this bill + live remaining.
+  const payments = billPayments(data, b),
+    remaining = billRemainingPaise(data, b),
+    due = b.customer ? customerDuePaise(data, b.customer.id) : 0;
   const share = async () => {
     const text = note
       ? `${note.shop.shopName} · Credit note ${note.number} against ${b.number} · ${rupee(b.totalPaise, 2)}`
-      : `${demo ? "SAMPLE · " : ""}${b.shop.shopName} · ${b.number}\n${day(b.issuedAt)}\nTotal ${rupee(b.totalPaise, 2)} · Balance ${rupee(b.balancePaise, 2)}`;
+      : `${demo ? "SAMPLE · " : ""}${b.shop.shopName} · ${b.number}\n${day(b.issuedAt)}\nTotal ${rupee(b.totalPaise, 2)} · Balance ${rupee(remaining, 2)}`;
     try {
       if ((await shareSummary(note?.number ?? b.number, text)) === "copied")
         notify("Invoice summary copied for sharing.");
@@ -1787,7 +1796,53 @@ export function InvoiceDetail() {
         </div>
       )}
       <Problem message={error} />
-      <InvoiceReceipt bill={b} sample={demo} credit={!!note} />
+      <InvoiceReceipt
+        bill={b}
+        sample={demo}
+        credit={!!note}
+        payments={payments.map(({ payment, amountPaise }) => ({
+          at: payment.at,
+          mode: payment.mode,
+          amountPaise,
+        }))}
+        remainingPaise={remaining}
+        status={livePaymentStatus(data, b)}
+      />
+      {isSale(b) &&
+        !b.voidedAt &&
+        b.customer &&
+        (payments.length > 0 || remaining > 0) && (
+          <div className="info-box" style={{ marginTop: 12 }}>
+            <IndianRupee size={19} />
+            <div>
+              {remaining === 0 ? (
+                <>
+                  <strong>✓ Poora payment ho gaya</strong>
+                  <p>
+                    Ye bill ab final (pakka) hai — upar Share / Print se
+                    customer ko final bill bhej sakte ho. Dusra bill banane ki
+                    zaroorat nahi.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <strong>Baki {rupee(remaining, 2)}</strong>
+                  <p>
+                    Customer ne abhi tak poora payment nahi kiya. Kist milte
+                    hi neeche dabao — bill khud update ho jayega, dusra bill
+                    nahi banega.
+                  </p>
+                  <button
+                    className="btn primary"
+                    onClick={() => setPayOpen(true)}
+                  >
+                    <IndianRupee size={15} /> Payment liya
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        )}
       <div className="document-actions">
         {b.creditNote && (
           <Link
@@ -1900,6 +1955,25 @@ export function InvoiceDetail() {
             {busy ? "Deleting…" : "Yes, delete permanently"}
           </button>
         </div>
+      </Modal>
+      <Modal
+        open={payOpen}
+        title="Payment liya"
+        description={
+          b.customer
+            ? `${b.customer.name} · bakaya ${rupee(due, 2)}`
+            : ""
+        }
+        onClose={() => setPayOpen(false)}
+      >
+        {b.customer && (
+          <KhataPayForm
+            customerId={b.customer.id}
+            customerName={b.customer.name}
+            duePaise={due}
+            close={() => setPayOpen(false)}
+          />
+        )}
       </Modal>
     </>
   );
