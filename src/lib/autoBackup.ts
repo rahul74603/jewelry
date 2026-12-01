@@ -169,6 +169,7 @@ function parseCounts(json: string): BackupCounts {
         invoices: c.invoices ?? 0,
         drafts: c.drafts ?? 0,
         loans: c.loans ?? 0,
+        khataPayments: c.khataPayments ?? 0,
       };
     }
   } catch {
@@ -181,6 +182,7 @@ function parseCounts(json: string): BackupCounts {
     invoices: 0,
     drafts: 0,
     loans: 0,
+    khataPayments: 0,
   };
 }
 
