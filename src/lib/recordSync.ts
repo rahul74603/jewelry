@@ -40,9 +40,11 @@ import {
 } from "./licenseServer";
 import { getDeviceId } from "./offlineActivation";
 import { postings } from "../../functions/src/core/billing";
-import type {
-  Invoice,
-  Workspace,
+import {
+  khataPaymentSchema,
+  type Invoice,
+  type KhataPayment,
+  type Workspace,
 } from "../../functions/src/core/model";
 
 /** Bill numbers are reserved in blocks of 5; refill when 2 or fewer remain. */
@@ -65,7 +67,7 @@ const RECORD_SYNC_RESERVE_TIMEOUT_MS = 10_000;
 const RECORD_SYNC_STATUS_TIMEOUT_MS = 10_000;
 const RECORD_SYNC_PAIR_TIMEOUT_MS = 30_000;
 
-export type SyncRecordKind = "invoice";
+export type SyncRecordKind = "invoice" | "payment";
 
 export type SyncUploadRecord = {
   id: string;
@@ -461,7 +463,8 @@ export function loadOutbox(
         typeof r === "object" &&
         r !== null &&
         typeof (r as { id?: unknown }).id === "string" &&
-        (r as { kind?: unknown }).kind === "invoice",
+        ((r as { kind?: unknown }).kind === "invoice" ||
+          (r as { kind?: unknown }).kind === "payment"),
     );
   } catch {
     return [];
@@ -497,6 +500,20 @@ export function buildUploadRecord(invoice: Invoice): SyncUploadRecord {
     kind: "invoice",
     number: invoice.number,
     data: invoice,
+    deleted: false,
+  };
+}
+
+/** A khata payment is its own sync record (kind "payment") — small,
+ * immutable, append-only. Payments are not bills, so they carry no number. */
+export function buildPaymentUploadRecord(
+  payment: KhataPayment,
+): SyncUploadRecord {
+  return {
+    id: payment.id,
+    kind: "payment",
+    number: "",
+    data: payment,
     deleted: false,
   };
 }
@@ -616,6 +633,23 @@ export function applyRemoteRecords(
   const skipped: string[] = [];
   for (const rec of records) {
     try {
+      if (rec.kind === "payment") {
+        // Khata payment: immutable and append-only — a new id is added,
+        // a known id is skipped, a malformed one is skipped.
+        if (rec.deleted) {
+          skipped.push(rec.recordId);
+          continue;
+        }
+        const p = khataPaymentSchema.parse(rec.data);
+        if (!next.khataPayments) next.khataPayments = [];
+        if (next.khataPayments.some((x) => x.id === p.id)) {
+          skipped.push(rec.recordId);
+          continue;
+        }
+        next.khataPayments.push(p);
+        applied.push(rec.recordId);
+        continue;
+      }
       if (rec.kind !== "invoice") {
         skipped.push(rec.recordId);
         continue;
@@ -790,14 +824,29 @@ export async function afterMutation(
   fetchFn: typeof fetch = fetch,
 ): Promise<void> {
   try {
-    if (action !== "invoice" && action !== "void" && action !== "deleteInvoice") return;
-    const id = (payload as { id?: unknown } | null)?.id;
-    if (typeof id !== "string" || !id) return;
-    if (action === "deleteInvoice") {
+    if (
+      action !== "invoice" &&
+      action !== "void" &&
+      action !== "deleteInvoice" &&
+      action !== "khataPayment"
+    )
+      return;
+    if (action === "khataPayment") {
+      const pid = (payload as { payment?: { id?: unknown } } | null)?.payment
+        ?.id;
+      if (typeof pid !== "string" || !pid) return;
+      const p = next.khataPayments.find((x) => x.id === pid);
+      if (!p) return;
+      queueRecord(buildPaymentUploadRecord(p), store);
+    } else if (action === "deleteInvoice") {
+      const id = (payload as { id?: unknown } | null)?.id;
+      if (typeof id !== "string" || !id) return;
       const old = prev.invoices.find((b) => b.id === id);
       if (!old) return;
       queueRecord(buildTombstone(id, old.number), store);
     } else {
+      const id = (payload as { id?: unknown } | null)?.id;
+      if (typeof id !== "string" || !id) return;
       const b = next.invoices.find((x) => x.id === id);
       if (!b) return;
       queueRecord(buildUploadRecord(b), store);
