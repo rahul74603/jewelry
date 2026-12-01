@@ -212,9 +212,22 @@ function Breakdown({ bill: b, credit }: { bill: Invoice; credit: boolean }) {
     </section>
   );
 }
-function Payment({ bill: b, credit }: { bill: Invoice; credit: boolean }) {
+function Payment({
+  bill: b,
+  credit,
+  payments = [],
+  remainingPaise,
+}: {
+  bill: Invoice;
+  credit: boolean;
+  /** Kist payments that landed on this bill (oldest first). */
+  payments?: { at: string; mode: string; amountPaise: number }[];
+  /** Live remaining after those payments (bill snapshot never changes). */
+  remainingPaise?: number;
+}) {
   const prev = b.previousBalancePaise,
-    account = (prev ?? 0) + accountDelta(b);
+    account = (prev ?? 0) + accountDelta(b),
+    kistTotal = payments.reduce((s, p) => s + p.amountPaise, 0);
   return (
     <section>
       <h3 className="paper-kicker">
@@ -246,9 +259,17 @@ function Payment({ bill: b, credit }: { bill: Invoice; credit: boolean }) {
             amount={a.amountPaise}
           />
         ))}
+        {!credit &&
+          payments.map((p, i) => (
+            <Figure
+              key={`kist-${i}`}
+              label={`Kist me mila · ${day(p.at)} · ${p.mode}`}
+              amount={p.amountPaise}
+            />
+          ))}
         <Figure
           label={credit ? "Total receipts reversed" : "Total received"}
-          amount={b.paidPaise}
+          amount={b.paidPaise + (credit ? 0 : kistTotal)}
         />
         {credit ? (
           <Figure label="Dues reversed" amount={b.balancePaise} />
@@ -258,9 +279,12 @@ function Payment({ bill: b, credit }: { bill: Invoice; credit: boolean }) {
               <Figure
                 accent="paper-balance"
                 label="Balance"
-                amount={b.balancePaise}
+                amount={remainingPaise ?? b.balancePaise}
               />
             )}{" "}
+            {remainingPaise === 0 && payments.length > 0 && (
+              <p className="paper-paid">✓ Poora payment ho gaya</p>
+            )}
             {prev !== undefined &&
               (prev !== 0 || b.type === "Advance receipt") && (
                 <Figure
@@ -284,10 +308,19 @@ export function InvoiceReceipt({
   bill: b,
   sample,
   credit = false,
+  payments = [],
+  remainingPaise,
+  status,
 }: {
   bill: Invoice;
   sample: boolean;
   credit?: boolean;
+  /** Kist payments that landed on this bill (oldest first). */
+  payments?: { at: string; mode: string; amountPaise: number }[];
+  /** Live remaining after those payments. */
+  remainingPaise?: number;
+  /** Live status (e.g. Paid via khata payments) — defaults to paymentStatus. */
+  status?: string;
 }) {
   const note = credit ? b.creditNote : undefined,
     shop = note?.shop ?? b.shop,
@@ -345,7 +378,7 @@ export function InvoiceReceipt({
                   ? "VOIDED"
                   : b.type === "Estimate"
                     ? "Quotation only · Not a tax invoice"
-                    : paymentStatus(b)}
+                    : (status ?? paymentStatus(b))}
             </span>
           </div>
           <div className="paper-info">
@@ -400,7 +433,14 @@ export function InvoiceReceipt({
             {b.type !== "Advance receipt" && (
               <Breakdown bill={b} credit={!!note} />
             )}{" "}
-            {b.type !== "Estimate" && <Payment bill={b} credit={!!note} />}
+            {b.type !== "Estimate" && (
+              <Payment
+                bill={b}
+                credit={!!note}
+                payments={payments}
+                remainingPaise={remainingPaise}
+              />
+            )}
           </div>
           <div className="paper-words">
             <h4>Amount in words</h4>
