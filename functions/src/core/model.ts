@@ -167,6 +167,22 @@ export const loanPaymentSchema = z.object({
   extraPaise: z.number().int().nonnegative().default(0),
 });
 export type LoanPayment = z.infer<typeof loanPaymentSchema>;
+/** One payment against a customer's udhar (khata) — a later kist on a
+ * finalised bill. The bill itself never changes; payments allocate to the
+ * customer's oldest unpaid sale bill first (see allocateKhataPayments in
+ * billing.ts). Amounts are paise. */
+export const khataPaymentSchema = z.object({
+  id,
+  customerId: id,
+  at: z.string().datetime(),
+  amountPaise: z.number().int().positive().max(100_000_000_00),
+  mode: z.enum(tenderModes),
+  note: z.string().trim().max(200).default(""),
+});
+export type KhataPayment = z.infer<typeof khataPaymentSchema>;
+export const khataPaymentInputSchema = z.object({
+  payment: khataPaymentSchema,
+});
 /** A girvi (pawn) loan or an EMI (instalment) sale. The interest rate
  * is MANUAL per record — the shopkeeper enters it, % per month, and
  * it never changes after the record is created. Girvi: the customer
@@ -386,6 +402,7 @@ export type Workspace = {
   invoices: Invoice[];
   drafts: Draft[];
   loans: Loan[];
+  khataPayments: KhataPayment[];
 };
 export type LicenseInfo = {
   id: string;
@@ -403,6 +420,7 @@ export const emptyWorkspace = (profile: Profile): Workspace => ({
   invoices: [],
   drafts: [],
   loans: [],
+  khataPayments: [],
 });
 export function stableJson(value: unknown): string {
   if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
@@ -436,6 +454,7 @@ export type Action =
   | "loanForfeit"
   | "loanSettle"
   | "loanCompound"
+  | "khataPayment"
   | "restore";
 
 /** A full workspace snapshot as stored in a backup file. Invoices are
@@ -498,6 +517,8 @@ export const workspaceSchema = z.object({
   drafts: z.array(draftSnapshotSchema).max(2000),
   // Default [] so backups made before the Girvi & EMI module still restore.
   loans: z.array(loanSchema).max(2000).default([]),
+  // Default [] so backups made before the khata-payment module still restore.
+  khataPayments: z.array(khataPaymentSchema).max(2000).default([]),
 });
 export const adjustment = z.object({
   id,
