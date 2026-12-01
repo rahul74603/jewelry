@@ -1812,7 +1812,7 @@ export function InvoiceDetail() {
         !b.voidedAt &&
         b.customer &&
         (payments.length > 0 || remaining > 0) && (
-          <div className="info-box" style={{ marginTop: 12 }}>
+          <div className="info-box khata-banner" style={{ marginTop: 12 }}>
             <IndianRupee size={19} />
             <div>
               {remaining === 0 ? (
