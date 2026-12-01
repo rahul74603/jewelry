@@ -20,6 +20,7 @@ import {
   loanForfeitInputSchema,
   loanSettleInputSchema,
   loanCompoundInputSchema,
+  khataPaymentInputSchema,
 } from "../../functions/src/core/model";
 import {
   forfeitedProduct,
@@ -31,6 +32,7 @@ import {
   assertReviewedPayment,
   assertDraftPayment,
   postings,
+  customerDuePaise,
 } from "../../functions/src/core/billing";
 import {
   allocations,
@@ -585,6 +587,26 @@ export function demoMutation(
     const balance = loanSummary(l, payment.at.slice(0, 10)).balancePaise;
     const extra = Math.max(0, payment.amountPaise - balance);
     l.payments.push({ ...payment, extraPaise: extra });
+  } else if (action === "khataPayment") {
+    // Khata (udhar) payment: a later kist on a finalised bill. The bill
+    // itself never changes — the payment is a separate record that
+    // allocates to the customer's oldest unpaid bill first (see
+    // allocateKhataPayments). Overpayment is rejected: extra money is an
+    // Advance receipt, not a khata payment.
+    const { payment } = khataPaymentInputSchema.parse(raw);
+    if (!d.customers.some((c) => c.id === payment.customerId))
+      throw Error("Customer nahi mila.");
+    const due = customerDuePaise(d, payment.customerId);
+    if (due <= 0) throw Error("Is customer ka koi bakaya nahi hai.");
+    if (payment.amountPaise > due)
+      throw Error(
+        `Amount bakaya ₹${(due / 100).toLocaleString("en-IN", {
+          maximumFractionDigits: 2,
+        })} se zyada hai.`,
+      );
+    if (d.khataPayments.some((p) => p.id === payment.id))
+      throw Error("Ye payment pehle se jama hai.");
+    d.khataPayments.push(payment);
   } else if (action === "loanSettle") {
     const { loanId, payment } = loanSettleInputSchema.parse(raw);
     const l = d.loans.find((x) => x.id === loanId);
