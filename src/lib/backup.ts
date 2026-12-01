@@ -26,9 +26,9 @@
  * replaces the whole workspace. The hook refuses to apply anything
  * that fails validation.
  *
- * The workspace has exactly 7 real collections (see
+ * The workspace has exactly 8 real collections (see
  * functions/src/core/model.ts `Workspace`): profile, products,
- * customers, rates, invoices, drafts, loans. Do NOT invent
+ * customers, rates, invoices, drafts, loans, khataPayments. Do NOT invent
  * payments / customerLedger / stockMovements / reversals /
  * conversions collections — they do not exist in the model.
  */
@@ -69,6 +69,7 @@ export type BackupCounts = {
   invoices: number;
   drafts: number;
   loans: number;
+  khataPayments: number;
 };
 
 export type BackupFile = {
@@ -113,6 +114,8 @@ export function countsFor(data: Workspace): BackupCounts {
     drafts: data.drafts.length,
     // Loans are optional in older backups — count them as 0 there.
     loans: (data.loans ?? []).length,
+    // Khata payments are optional in older backups — count them as 0 there.
+    khataPayments: (data.khataPayments ?? []).length,
   };
 }
 
@@ -183,9 +186,9 @@ export async function validateBackup(value: unknown): Promise<BackupValidation> 
   for (const key of ["profile", "products", "customers", "rates", "invoices", "drafts"] as const) {
     if (!(key in data)) errors.push(`Backup data is missing "${key}".`);
   }
-  // "loans" is optional here: backups made before the Girvi & EMI
-  // module have no loans collection, and they must still restore —
-  // the restore path fills loans: [] for them.
+  // "loans" and "khataPayments" are optional here: backups made before
+  // those modules have no such collection, and they must still restore —
+  // the restore path fills [] for them.
   if (errors.length) return { valid: false, errors };
 
   const expected = await checksumFor(data);
@@ -195,7 +198,7 @@ export async function validateBackup(value: unknown): Promise<BackupValidation> 
     );
   const counts = countsFor(data);
   for (const [k, v] of Object.entries(counts)) {
-    // Older backups have no loans count — treat a missing count as 0.
+    // Older backups have no loans/khataPayments count — treat a missing count as 0.
     if ((file.counts?.[k as keyof BackupCounts] ?? 0) !== v)
       errors.push(`Record count mismatch for ${k}.`);
   }
