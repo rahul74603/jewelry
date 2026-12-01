@@ -211,6 +211,12 @@
   border-top: 1px solid var(--line);
   font-weight: 700;
 }
+.paper-paid {
+  font-weight: 700;
+  color: #1e7d32;
+  margin: 6px 0 0;
+  font-size: 1.05em;
+}
 .paper-words {
   background: var(--sand);
   padding: 8px 12px;
