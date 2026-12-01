@@ -1,7 +1,6 @@
 import {
   accountDocuments,
   isSale,
-  accountDelta,
 } from "../../functions/src/core/documents";
 import { useClosePanel, markSaved } from "../lib/navigation";
 import { useState } from "react";
@@ -33,8 +32,12 @@ import {
 import {
   currentRates,
   saleInvoices,
-  paymentStatus,
+  billRemainingPaise,
+  customerDuePaise,
+  khataPaymentsFor,
+  livePaymentStatus,
 } from "../../functions/src/core/billing";
+import { KhataPayForm } from "../components/KhataPayForm";
 import {
   METALS,
   OTHER_OPTION,
@@ -604,17 +607,26 @@ export function Customers() {
     [params, P] = useSearchParams();
   const selected = data.customers.find((c) => c.id === params.get("item")),
     bills = accountDocuments(data);
-  const totals = (id: string) =>
-    bills
+  const [payFor, setPayFor] = useState<string | null>(null);
+  // Collected = bill par mila + baad me kist me mila; due = kul udhar
+  // (bill balances − advance credit − khata payments).
+  const totals = (id: string) => {
+    const t = bills
       .filter((b) => b.customer?.id === id)
       .reduce(
         (s, b) => ({
           sales: s.sales + (isSale(b) ? b.totalPaise : 0),
           paid: s.paid + b.paidPaise,
-          due: s.due + accountDelta(b),
         }),
-        { sales: 0, paid: 0, due: 0 },
+        { sales: 0, paid: 0 },
       );
+    const khata = khataPaymentsFor(data, id).reduce(
+      (s, p) => s + p.amountPaise,
+      0,
+    );
+    return { ...t, paid: t.paid + khata, due: customerDuePaise(data, id) };
+  };
+  const due = selected ? totals(selected.id).due : 0;
   return (
     <>
       <PageHead
@@ -695,9 +707,41 @@ export function Customers() {
               {selected.gstin && ` · GSTIN ${selected.gstin}`}
             </p>
             <div className="balance-banner">
-              <span>Outstanding balance</span>
-              <strong>{rupee(totals(selected.id).due, 2)}</strong>
+              <span>
+                {due < 0 ? "Advance (credit)" : "Outstanding balance"}
+              </span>
+              <strong>{rupee(Math.abs(due), 2)}</strong>
             </div>
+            {due > 0 && (
+              <button
+                className="btn primary"
+                onClick={() => setPayFor(selected.id)}
+              >
+                <IndianRupee size={16} />
+                Payment liya
+              </button>
+            )}
+            {khataPaymentsFor(data, selected.id).length > 0 && (
+              <>
+                <h3 className="spaced">Kist me mila (payments)</h3>
+                <div className="pick-list">
+                  {[...khataPaymentsFor(data, selected.id)]
+                    .reverse()
+                    .map((p) => (
+                      <div key={p.id}>
+                        <FileText size={17} />
+                        <span>
+                          <strong>Kist payment</strong>
+                          <small>
+                            {day(p.at)} · {p.mode}
+                          </small>
+                        </span>
+                        <b>{rupee(p.amountPaise)}</b>
+                      </div>
+                    ))}
+                </div>
+              </>
+            )}
             <h3 className="spaced">Invoice history</h3>
             <div className="pick-list">
               {[...data.invoices]
@@ -709,7 +753,11 @@ export function Customers() {
                     <span>
                       <strong>{b.number}</strong>
                       <small>
-                        {day(b.issuedAt)} · {paymentStatus(b)}
+                        {day(b.issuedAt)} · {livePaymentStatus(data, b)}
+                        {isSale(b) &&
+                          !b.voidedAt &&
+                          billRemainingPaise(data, b) > 0 &&
+                          ` · Baki ${rupee(billRemainingPaise(data, b))}`}
                       </small>
                     </span>
                     <b>{rupee(b.totalPaise)}</b>
@@ -723,6 +771,27 @@ export function Customers() {
               )}
             </div>
           </>
+        )}
+      </Modal>
+      <Modal
+        open={!!payFor}
+        title="Payment liya"
+        description={
+          payFor
+            ? `${data.customers.find((c) => c.id === payFor)?.name ?? ""} · bakaya ${rupee(customerDuePaise(data, payFor), 2)}`
+            : ""
+        }
+        onClose={() => setPayFor(null)}
+      >
+        {payFor && (
+          <KhataPayForm
+            customerId={payFor}
+            customerName={
+              data.customers.find((c) => c.id === payFor)?.name ?? ""
+            }
+            duePaise={customerDuePaise(data, payFor)}
+            close={() => setPayFor(null)}
+          />
         )}
       </Modal>
     </>
