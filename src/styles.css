@@ -1633,6 +1633,7 @@ td.muted {
 }
 .pick-list > button,
 .pick-list > a,
+.pick-list > div,
 .guide-content button {
   width: 100%;
   display: flex;
@@ -1653,6 +1654,7 @@ td.muted {
 }
 .pick-list > button > svg:last-child,
 .pick-list > a > b:last-child,
+.pick-list > div > b:last-child,
 .guide-content button > svg:last-child {
   margin-left: auto;
 }
