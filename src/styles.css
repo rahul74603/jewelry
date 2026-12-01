@@ -2839,6 +2839,7 @@ td.muted {
   .page-head,
   .back-link,
   .document-actions,
+  .khata-banner,
   .drawer-backdrop,
   .content > .problem {
     display: none !important;
