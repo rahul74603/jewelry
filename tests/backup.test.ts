@@ -73,6 +73,7 @@ describe("offline backup", () => {
       invoices: 0,
       drafts: 0,
       loans: 0,
+      khataPayments: 0,
     });
     expect(countsFor(file.data)).toEqual(file.counts);
   });
@@ -145,12 +146,13 @@ describe("offline backup", () => {
     expect(history[history.length - 1].filename).toContain("2017");
   });
 
-  it("carries only the 7 real workspace collections", async () => {
+  it("carries only the 8 real workspace collections", async () => {
     const file = await createBackup(sampleWorkspace());
     expect(Object.keys(file.data).sort()).toEqual([
       "customers",
       "drafts",
       "invoices",
+      "khataPayments",
       "loans",
       "products",
       "profile",
