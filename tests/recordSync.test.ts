@@ -6,7 +6,9 @@
  */
 import { it, expect, describe, vi, beforeEach, afterEach } from "vitest";
 import {
+  afterMutation,
   applyRemoteRecords,
+  buildPaymentUploadRecord,
   buildTombstone,
   buildUploadRecord,
   downloadRecords,
@@ -500,5 +502,90 @@ describe("demoMutation serverNumber override", () => {
     const lastLocal = local.invoices[local.invoices.length - 1].number;
     expect(lastLocal).not.toBe("INV-01171");
     expect(lastLocal.startsWith("INV-")).toBe(true);
+  });
+});
+
+describe("khata payment sync (v1.0.67)", () => {
+  const payment = {
+    id: "pay-1",
+    customerId: "c-1",
+    at: "2026-12-01T10:00:00.000Z",
+    amountPaise: 50000,
+    mode: "Cash" as const,
+    note: "",
+  };
+
+  function paymentRecord(
+    seq: number,
+    extra: Partial<SyncDownloadRecord> = {},
+  ): SyncDownloadRecord {
+    return {
+      recordId: payment.id,
+      kind: "payment",
+      number: "",
+      data: payment,
+      deleted: false,
+      seq,
+      updatedAt: 1,
+      originDevice: "112233445566",
+      ...extra,
+    };
+  }
+
+  it("buildPaymentUploadRecord carries kind payment and no number", () => {
+    expect(buildPaymentUploadRecord(payment)).toEqual({
+      id: "pay-1",
+      kind: "payment",
+      number: "",
+      data: payment,
+      deleted: false,
+    });
+  });
+
+  it("a payment record lands in khataPayments on the other device", () => {
+    const w = sampleWorkspace();
+    const { workspace, applied, skipped } = applyRemoteRecords(w, [
+      paymentRecord(1),
+    ]);
+    expect(applied).toEqual(["pay-1"]);
+    expect(skipped).toEqual([]);
+    expect(workspace.khataPayments).toHaveLength(1);
+    expect(workspace.khataPayments[0].amountPaise).toBe(50000);
+    expect(w.khataPayments).toHaveLength(0);
+  });
+
+  it("a duplicate payment and a malformed payment are skipped", () => {
+    const w = sampleWorkspace();
+    w.khataPayments.push({ ...payment });
+    const bad = paymentRecord(2, {
+      recordId: "pay-2",
+      data: { ...payment, id: "pay-2", amountPaise: -5 },
+    });
+    const { applied, skipped } = applyRemoteRecords(w, [
+      paymentRecord(1),
+      bad,
+    ]);
+    expect(applied).toEqual([]);
+    expect(skipped).toEqual(["pay-1", "pay-2"]);
+    expect(w.khataPayments).toHaveLength(1);
+  });
+
+  it("afterMutation queues the payment on a khataPayment action", async () => {
+    const w = sampleWorkspace();
+    const next: Workspace = { ...w, khataPayments: [payment] };
+    const { store } = memoryRecordSyncStore();
+    await afterMutation(
+      "khataPayment",
+      { payment },
+      w,
+      next,
+      store,
+      (async () => {
+        throw new Error("offline");
+      }) as typeof fetch,
+    );
+    expect(loadOutbox(store)).toEqual([
+      { id: "pay-1", kind: "payment", number: "", data: payment, deleted: false },
+    ]);
   });
 });
