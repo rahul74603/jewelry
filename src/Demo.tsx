@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import {
   demoMutation,
   loadDemoWorkspace,
@@ -29,6 +30,9 @@ import { UpdateBanner } from "./components/UpdateBanner";
 
 /** Build version baked in by CI (VITE_APP_VERSION=1.0.<run number>); "dev" locally. */
 const APP_VERSION = import.meta.env.VITE_APP_VERSION || "dev";
+// APK one-tap update is Android-only. On PC web the banner would offer
+// an APK download and block the top of the shop — never show it there.
+const IS_ANDROID = Capacitor.getPlatform() === "android";
 
 export default function Demo() {
   const [data, setData] = useState(loadDemoWorkspace);
@@ -82,12 +86,14 @@ export default function Demo() {
             model,
             appVersion: APP_VERSION,
           }),
-          maybeCheckLatest({
-            deviceId,
-            currentVersion: APP_VERSION,
-            mode: "demo",
-            abi,
-          }),
+          IS_ANDROID
+            ? maybeCheckLatest({
+                deviceId,
+                currentVersion: APP_VERSION,
+                mode: "demo",
+                abi,
+              })
+            : Promise.resolve({ available: false as const, checked: false }),
         ]);
         if (!alive) return;
         if (hb.status === "blocked") setBlocked(true);
