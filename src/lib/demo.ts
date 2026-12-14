@@ -328,6 +328,7 @@ export function seedDemo(): Workspace {
         type: "Non-GST bill",
         items: [newLine(p)],
         paid: 0,
+        billDiscount: 0,
         mode: (["UPI", "Cash", "Card", "Bank"] as const)[(day + j) % 4],
       };
       const b = calculateInvoice(
