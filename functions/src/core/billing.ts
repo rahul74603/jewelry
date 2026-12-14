@@ -87,6 +87,8 @@ export function calculateInvoice(
       throw Error(
         "An advance requires a named customer, a purpose and a positive amount, without sale items.",
       );
+    if (input.billDiscount > 0)
+      throw Error("Advance receipt par discount nahi lagta.");
     const received = paise(input.paid);
     return {
       id: input.id,
@@ -100,6 +102,7 @@ export function calculateInvoice(
       mode: input.mode,
       subtotalPaise: 0,
       taxPaise: 0,
+      billDiscountPaise: 0,
       roundOffPaise: 0,
       totalPaise: received,
       paidPaise: received,
@@ -196,10 +199,16 @@ export function calculateInvoice(
   });
   const subtotalPaise = add(lines.map((l) => l.taxablePaise)),
     taxPaise = add(lines.map((l) => l.taxPaise)),
-    before = subtotalPaise + taxPaise;
+    before = subtotalPaise + taxPaise,
+    // Bill-level discount comes AFTER GST: the shopkeeper sees the
+    // final total first, then rounds it off with this discount.
+    billDiscountPaise = paise(input.billDiscount);
+  if (billDiscountPaise > before)
+    throw Error("Discount bill ke total se zyada nahi ho sakta.");
+  const afterDiscount = before - billDiscountPaise;
   const totalPaise = profile.roundOff
-      ? D(before).div(100).round().times(100).toNumber()
-      : before,
+      ? D(afterDiscount).div(100).round().times(100).toNumber()
+      : afterDiscount,
     paidPaise = paise(input.paid);
   if (input.type === "Estimate" && paidPaise)
     throw Error("Estimates cannot record a payment.");
@@ -230,7 +239,8 @@ export function calculateInvoice(
     mode: input.mode,
     subtotalPaise,
     taxPaise,
-    roundOffPaise: totalPaise - before,
+    billDiscountPaise,
+    roundOffPaise: totalPaise - afterDiscount,
     totalPaise,
     paidPaise,
     balancePaise: totalPaise - paidPaise,
