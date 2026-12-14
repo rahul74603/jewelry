@@ -28,6 +28,7 @@ import { rupee, cash, err, day } from "../lib/format";
 import {
   profileSchema,
   stableJson,
+  type BillTemplate,
   type Profile,
 } from "../../functions/src/core/model";
 import { indiaDay, saleInvoices } from "../../functions/src/core/billing";
@@ -1242,6 +1243,21 @@ function DangerZoneSection() {
     </section>
   );
 }
+/** Bill print designs — name + header colours for the preview swatch.
+ * The real styling lives in invoice.css under [data-template]. */
+const BILL_TEMPLATE_OPTIONS: {
+  id: BillTemplate;
+  name: string;
+  colors: [string, string, string];
+  ink: string;
+}[] = [
+  { id: "classic", name: "Classic Sona", colors: ["#e99547", "#f3b860", "#f8d892"], ink: "#43250f" },
+  { id: "emerald", name: "Hara Emerald", colors: ["#0b5c43", "#12805c", "#2ea37c"], ink: "#ffffff" },
+  { id: "royal", name: "Royal Neela", colors: ["#1d2f7a", "#2b4acb", "#5b7de0"], ink: "#ffffff" },
+  { id: "maroon", name: "Maroon", colors: ["#5e0f27", "#8c1d40", "#b23a5e"], ink: "#ffffff" },
+  { id: "charcoal", name: "Kala Charcoal", colors: ["#17191c", "#2b2e33", "#454a51"], ink: "#f5c86b" },
+  { id: "rose", name: "Gulabi Rose", colors: ["#e58bab", "#f2b3c6", "#fadbe4"], ink: "#4a1226" },
+];
 export function Settings() {
   const { data, perform, demo, license } = useShop(),
     notify = useToast(),
@@ -1440,6 +1456,40 @@ export function Settings() {
                 ))}
               </Select>
             </Field>
+            <div className="full">
+              <span className="bill-type-label">Bill design chuno</span>
+              <div className="template-picker">
+                {BILL_TEMPLATE_OPTIONS.map((t) => (
+                  <button
+                    type="button"
+                    key={t.id}
+                    className={
+                      "template-card" +
+                      ((p.billTemplate ?? "classic") === t.id ? " on" : "")
+                    }
+                    onClick={() => set("billTemplate", t.id)}
+                  >
+                    <span
+                      className="template-preview"
+                      style={{
+                        background: `linear-gradient(105deg, ${t.colors[0]}, ${t.colors[1]}, ${t.colors[2]})`,
+                        color: t.ink,
+                      }}
+                    >
+                      {p.shopName || "Dukaan ka naam"}
+                    </span>
+                    <span className="template-name">
+                      {t.name}
+                      {(p.billTemplate ?? "classic") === t.id ? " ✓" : ""}
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <p className="muted">
+                Chuna hua design naye bill ke print, PDF aur share par
+                lagega. Purane bill apne purane design me rahenge.
+              </p>
+            </div>
             <label className="check-line full">
               <input
                 type="checkbox"
