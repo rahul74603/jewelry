@@ -152,7 +152,7 @@ function Breakdown({ bill: b, credit }: { bill: Invoice; credit: boolean }) {
     ["Making charges", "makingPaise"],
     ["Wastage", "wastagePaise"],
     ["Other charges", "otherPaise"],
-    ["Discount", "discountPaise"],
+    ["Item discount", "discountPaise"],
   ];
   const gst = b.type === "GST invoice",
     levies = new Map<string, number>(),
@@ -200,6 +200,12 @@ function Breakdown({ bill: b, credit }: { bill: Invoice; credit: boolean }) {
           ) : (
             <Figure label="GST (as recorded)" amount={b.taxPaise} />
           ))}
+        {(b.billDiscountPaise ?? 0) > 0 && (
+          <Figure
+            label="Discount / Round off"
+            amount={-(b.billDiscountPaise ?? 0)}
+          />
+        )}
         {(b.roundOffPaise !== 0 || b.shop.roundOff) && (
           <Figure label="Round-off" amount={b.roundOffPaise} />
         )}
@@ -329,7 +335,11 @@ export function InvoiceReceipt({
   return (
     <>
       <style>{pageRule(shop.format)}</style>
-      <article className="receipt" data-format={shop.format}>
+      <article
+        className="receipt"
+        data-format={shop.format}
+        data-template={shop.billTemplate ?? "classic"}
+      >
         <header
           className="receipt-brand"
           data-badged={!!b.authorizedMark && !note}
