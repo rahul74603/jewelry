@@ -4,6 +4,12 @@
   --line: #e4d6c2;
   --copper: #95501e;
   --sand: #fcf5e8;
+  --brand-a: #e99547;
+  --brand-b: #f3b860;
+  --brand-c: #f8d892;
+  --brand-ink: #43250f;
+  --brand-border: #b97c34;
+  --total-bg: #f9dba8;
   --pad: clamp(14px, 3vw, 32px);
   width: min(100%, 210mm);
   margin: 0 auto;
@@ -31,14 +37,19 @@
 }
 .receipt .receipt-brand {
   padding: 22px var(--pad);
-  background: linear-gradient(105deg, #e99547 0%, #f3b860 42%, #f8d892);
-  color: #43250f;
+  background: linear-gradient(
+    105deg,
+    var(--brand-a) 0%,
+    var(--brand-b) 42%,
+    var(--brand-c)
+  );
+  color: var(--brand-ink);
   text-align: center;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 12px;
-  border-bottom: 3px solid #b97c34;
+  border-bottom: 3px solid var(--brand-border);
   break-inside: avoid;
 }
 .receipt .receipt-brand:has(img) {
@@ -112,7 +123,7 @@
   white-space: pre-line;
 }
 .receipt .paper-kicker {
-  border-bottom: 1px solid #bd8a55;
+  border-bottom: 1px solid var(--brand-border);
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -201,7 +212,7 @@
   font-weight: 550;
 }
 .receipt .receipt-totals .paper-total {
-  background: #f9dba8;
+  background: var(--total-bg);
   font-weight: 750;
   font-size: 1.18em;
   padding: 6px 8px;
@@ -220,7 +231,7 @@
 .paper-words {
   background: var(--sand);
   padding: 8px 12px;
-  border-left: 2px solid #ce9658;
+  border-left: 2px solid var(--brand-border);
   break-inside: avoid;
 }
 .paper-policy,
@@ -395,7 +406,79 @@
     overflow: visible;
   }
   .receipt[data-format="A5"] {
-    font-size: 8pt;
+    font-size: 7.6pt;
+    line-height: 1.24;
+    /* Slight shrink so a full bill (many items + totals + words +
+       signature) still finishes on the single A5 sheet. */
+    zoom: 0.94;
+  }
+  /* A5 must finish on ONE page: compact brand, info, items and totals. */
+  .receipt[data-format="A5"] .receipt-brand {
+    padding: 1.6mm 3mm;
+    gap: 4px;
+  }
+  .receipt[data-format="A5"] .receipt-brand h2 {
+    font-size: 15pt;
+    line-height: 1.1;
+  }
+  .receipt[data-format="A5"] .receipt-brand img {
+    height: 34px;
+  }
+  .receipt[data-format="A5"] .receipt-brand p {
+    font-size: 7.6pt;
+  }
+  .receipt[data-format="A5"] .paper-title {
+    padding: 2mm 0 1.2mm;
+  }
+  .receipt[data-format="A5"] .receipt .paper-title h3 {
+    font-size: 10.5pt;
+  }
+  .receipt[data-format="A5"] .paper-info {
+    gap: 2mm;
+  }
+  .receipt[data-format="A5"] .paper-info section {
+    padding: 1.4mm 2mm;
+  }
+  .receipt[data-format="A5"] .paper-info strong {
+    font-size: 9.5pt;
+  }
+  .receipt[data-format="A5"] .receipt .paper-kicker {
+    margin: 2.2mm 0 1mm;
+    padding-bottom: 0.6mm;
+  }
+  .receipt[data-format="A5"] .paper-items th,
+  .receipt[data-format="A5"] .paper-items td {
+    padding: 0.9mm 1mm;
+    line-height: 1.22;
+  }
+  .receipt[data-format="A5"] .receipt-totals {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4mm;
+    width: 100%;
+    margin: 1mm 0 2mm;
+  }
+  .receipt[data-format="A5"] .receipt-totals dl > div {
+    padding: 0.4mm 0;
+  }
+  .receipt[data-format="A5"] .receipt-totals .paper-total {
+    padding: 1.2mm 1.6mm;
+  }
+  .receipt[data-format="A5"] .paper-words {
+    padding: 1.4mm 2mm;
+  }
+  .receipt[data-format="A5"] .paper-policy,
+  .receipt[data-format="A5"] .paper-sign {
+    margin-top: 2mm;
+  }
+  .receipt[data-format="A5"] .paper-sign {
+    padding-top: 4mm;
+  }
+  .receipt[data-format="A5"] .paper-thanks {
+    padding: 1.4mm 3mm;
+  }
+  .receipt[data-format="A5"] .paper-content {
+    padding-bottom: 1mm;
   }
   .receipt[data-format$="mm"] {
     font-size: 8pt;
@@ -443,4 +526,66 @@
   .roll-export {
     display: none !important;
   }
+}
+
+/* --- Bill templates (Shop settings > Billing & print) --- */
+.receipt[data-template="emerald"] {
+  --ink: #12352a;
+  --line: #c4ddd2;
+  --copper: #0c6b4f;
+  --sand: #eef7f2;
+  --brand-a: #0b5c43;
+  --brand-b: #12805c;
+  --brand-c: #2ea37c;
+  --brand-ink: #ffffff;
+  --brand-border: #0b5c43;
+  --total-bg: #cdeadd;
+}
+.receipt[data-template="royal"] {
+  --ink: #1c2440;
+  --line: #c9d2ee;
+  --copper: #2b4acb;
+  --sand: #eef1fc;
+  --brand-a: #1d2f7a;
+  --brand-b: #2b4acb;
+  --brand-c: #5b7de0;
+  --brand-ink: #ffffff;
+  --brand-border: #1d2f7a;
+  --total-bg: #d3ddfa;
+}
+.receipt[data-template="maroon"] {
+  --ink: #3d1420;
+  --line: #e8c9cf;
+  --copper: #8c1d40;
+  --sand: #fbf0f2;
+  --brand-a: #5e0f27;
+  --brand-b: #8c1d40;
+  --brand-c: #b23a5e;
+  --brand-ink: #ffffff;
+  --brand-border: #5e0f27;
+  --total-bg: #f3d3db;
+}
+.receipt[data-template="charcoal"] {
+  --ink: #1f2124;
+  --line: #d6d8db;
+  --copper: #44484e;
+  --sand: #f2f3f4;
+  --brand-a: #17191c;
+  --brand-b: #2b2e33;
+  --brand-c: #454a51;
+  --brand-ink: #f5c86b;
+  --brand-border: #17191c;
+  --total-bg: #e3e5e8;
+}
+.receipt[data-template="rose"] {
+  --ink: #40222c;
+  --line: #f0d3dc;
+  --copper: #b04a6e;
+  --sand: #fdf2f5;
+  --brand-a: #e58bab;
+  --brand-b: #f2b3c6;
+  --brand-c: #fadbe4;
+  --brand-ink: #4a1226;
+  --brand-border: #c96b8c;
+  --total-bg: #f8d7e1;
 }
