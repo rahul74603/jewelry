@@ -123,12 +123,19 @@ export function Invoices() {
   const { data, perform } = useShop(),
     notify = useToast();
   const nav = useNavigate(),
-    [tab, T] = useState("Invoices"),
+    [tab, T] = useState("Non-GST Bills"),
     [deleting, setDeleting] = useState<Draft | null>(null),
     [busy, B] = useState(false),
     [error, E] = useState("");
+  // GST and Non-GST bills live in separate tabs — never mixed in one list.
+  const tabType: Record<string, Invoice["type"]> = {
+    "Non-GST Bills": "Non-GST bill",
+    "GST Bills": "GST invoice",
+    Estimates: "Estimate",
+    Advance: "Advance receipt",
+  };
   const invoices = [...data.invoices]
-    .filter((i) => (i.type === "Estimate") === (tab === "Estimates"))
+    .filter((i) => i.type === tabType[tab])
     .sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
   return (
     <>
@@ -144,7 +151,7 @@ export function Invoices() {
       </PageHead>
       <Problem message={error} />
       <div className="tabs">
-        {["Invoices", "Estimates", "Drafts"].map((t) => (
+        {["Non-GST Bills", "GST Bills", "Estimates", "Advance", "Drafts"].map((t) => (
           <button
             className={tab === t ? "on" : ""}
             key={t}
@@ -154,9 +161,7 @@ export function Invoices() {
             <span>
               {t === "Drafts"
                 ? data.drafts.length
-                : data.invoices.filter(
-                    (i) => (i.type === "Estimate") === (t === "Estimates"),
-                  ).length}
+                : data.invoices.filter((i) => i.type === tabType[t]).length}
             </span>
           </button>
         ))}
@@ -224,6 +229,23 @@ export function Invoices() {
                 </div>
               ),
               sort: (i) => i.customer?.name ?? "",
+            },
+            {
+              label: "Type",
+              value: (i) => (
+                <span
+                  className={
+                    "bill-type-badge " +
+                    (i.type === "GST invoice" ? "gst" : "nongst")
+                  }
+                >
+                  {i.type === "GST invoice"
+                    ? "GST"
+                    : i.type === "Non-GST bill"
+                      ? "Non-GST"
+                      : i.type}
+                </span>
+              ),
             },
             {
               label: "Date",
@@ -308,6 +330,7 @@ export function InvoiceEditor() {
       placeOfSupply: homeState(data.profile),
       items: [],
       paid: 0,
+      billDiscount: 0,
       settlement: "part",
       mode: "Cash",
     };
@@ -373,7 +396,6 @@ export function InvoiceEditor() {
   const [qaMaking, setQaMaking] = useState("");
   const [qaMakingMode, setQaMakingMode] =
     useState<LineInput["makingMode"]>("Fixed");
-  const [qaDiscount, setQaDiscount] = useState("");
   const [qaBusy, setQaBusy] = useState(false);
   // Rate typed in place to fix a missing-rate warning, keyed by
   // "Metal Purity" (e.g. "Gold 22K").
@@ -707,8 +729,7 @@ export function InvoiceEditor() {
     const weight = Number(qaWeight),
       rate = Number(qaRate),
       lagat = Number(qaLagat || 0),
-      making = Number(qaMaking || 0),
-      discount = Number(qaDiscount || 0);
+      making = Number(qaMaking || 0);
     if (!category) {
       E("Category chuno ya likho.");
       return;
@@ -737,10 +758,6 @@ export function InvoiceEditor() {
       E("Lagat aur making 0 ya usse zyada honi chahiye.");
       return;
     }
-    if (discount < 0) {
-      E("Discount 0 ya usse zyada honi chahiye.");
-      return;
-    }
     setQaBusy(true);
     E("");
     try {
@@ -758,11 +775,10 @@ export function InvoiceEditor() {
       await perform("product", product);
       const rateRec = rateUpsertFor(data.rates, metal, purity, rate);
       if (rateRec) await perform("rate", rateRec);
-      I((s) => ({ ...s, items: [...s.items, { ...newLine(product), discount }] }));
+      I((s) => ({ ...s, items: [...s.items, newLine(product)] }));
       setQaWeight("");
       setQaLagat("");
       setQaMaking("");
-      setQaDiscount("");
       notify("Item bill me jud gaya.");
     } catch (e) {
       E(err(e));
@@ -794,6 +810,34 @@ export function InvoiceEditor() {
     } finally {
       setFixBusy("");
     }
+  };
+  // Bill type switch — one place, used by the big Non-GST / GST buttons
+  // and the Estimate / Advance buttons at the top of the screen.
+  const setType = (type: InvoiceInput["type"]) => {
+    I(({ advanceFor, placeOfSupply, ...s }) => {
+      if (type === "Estimate" || advance) {
+        const { tenders, ...rest } = s;
+        return {
+          ...rest,
+          type,
+          paid: 0,
+          settlement: "part" as const,
+          mode: s.mode === "Split" ? ("Cash" as const) : s.mode,
+          ...(type === "Advance receipt" ? { billDiscount: 0 } : {}),
+        };
+      }
+      return {
+        ...s,
+        type,
+        ...(type === "GST invoice" && s.gstPercent === undefined
+          ? { gstPercent: defaultGstPercent(data.profile) }
+          : {}),
+        ...(type === "GST invoice"
+          ? { placeOfSupply: homeState(data.profile) }
+          : {}),
+      };
+    });
+    E("");
   };
   const saveFinal = async () => {
     if (busy) return;
@@ -881,55 +925,64 @@ export function InvoiceEditor() {
                   Purana grahak mil gaya — naam aur address bhar gaya hai.
                 </p>
               )}
-              <Field label="Bill ka type">
-                <Select
-                  value={invoice.type}
-                  onChange={(e) => {
-                    const type = e.target.value as InvoiceInput["type"];
-                    I(({ advanceFor, placeOfSupply, ...s }) => {
-                      if (type === "Estimate" || advance) {
-                        const { tenders, ...rest } = s;
-                        return {
-                          ...rest,
-                          type,
-                          paid: 0,
-                          settlement: "part",
-                          mode: s.mode === "Split" ? "Cash" : s.mode,
-                        };
-                      }
-                      return {
-                        ...s,
-                        type,
-                        // New GST invoices start with the shop's usual %;
-                        // the selector below can change it per bill.
-                        ...(type === "GST invoice" &&
-                        s.gstPercent === undefined
-                          ? { gstPercent: defaultGstPercent(data.profile) }
-                          : {}),
-                        // ...and with the shop's home state, so a local
-                        // sale shows CGST + SGST by default.
-                        ...(type === "GST invoice"
-                          ? { placeOfSupply: homeState(data.profile) }
-                          : {}),
-                      };
-                    });
-                    E("");
-                  }}
-                >
-                  <option>Non-GST bill</option>
-                  <option disabled={!data.profile.gstRegistered}>
-                    GST invoice
-                  </option>
-                  <option disabled={!!invoice.sourceEstimate}>Estimate</option>
-                  <option
+              <div className="bill-type-picker full">
+                <span className="bill-type-label">Bill ka type chuno</span>
+                <div className="bill-type-buttons">
+                  <button
+                    type="button"
+                    className={
+                      "bill-type-btn nongst" +
+                      (invoice.type === "Non-GST bill" ? " on" : "")
+                    }
+                    onClick={() => setType("Non-GST bill")}
+                  >
+                    Non-GST Bill
+                    <small>Bina GST wala bill</small>
+                  </button>
+                  <button
+                    type="button"
+                    className={
+                      "bill-type-btn gst" +
+                      (invoice.type === "GST invoice" ? " on" : "")
+                    }
+                    disabled={!data.profile.gstRegistered}
+                    onClick={() => setType("GST invoice")}
+                  >
+                    GST Bill
+                    <small>
+                      {data.profile.gstRegistered
+                        ? "GST tax invoice"
+                        : "Pehle Settings me GSTIN dalo"}
+                    </small>
+                  </button>
+                </div>
+                <div className="bill-type-buttons small">
+                  <button
+                    type="button"
+                    className={
+                      "bill-type-btn" +
+                      (invoice.type === "Estimate" ? " on" : "")
+                    }
+                    disabled={!!invoice.sourceEstimate}
+                    onClick={() => setType("Estimate")}
+                  >
+                    Estimate
+                  </button>
+                  <button
+                    type="button"
+                    className={
+                      "bill-type-btn" +
+                      (invoice.type === "Advance receipt" ? " on" : "")
+                    }
                     disabled={
                       !!invoice.items.length || !!invoice.sourceEstimate
                     }
+                    onClick={() => setType("Advance receipt")}
                   >
                     Advance receipt
-                  </option>
-                </Select>
-              </Field>
+                  </button>
+                </div>
+              </div>
               {invoice.type === "GST invoice" && (
                 <Field label="Place of supply (goods)">
                   <Select
@@ -1448,16 +1501,6 @@ export function InvoiceEditor() {
                     <option>Percentage</option>
                   </Select>
                 </Field>
-                <Field label="Discount (₹) (optional)">
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={qaDiscount}
-                    onChange={(e) => setQaDiscount(e.target.value)}
-                    placeholder="e.g. 500"
-                  />
-                </Field>
               </div>
               <button
                 className="btn primary full-btn quick-add-btn"
@@ -1500,14 +1543,21 @@ export function InvoiceEditor() {
                   2,
                 )}
               </dd>
-              <dt>Discount</dt>
-              <dd>
-                {rupee(
-                  preview.b?.lines.reduce((s, l) => s + l.discountPaise, 0) ??
-                    0,
-                  2,
-                )}
-              </dd>
+              {(preview.b?.lines.some((l) => l.discountPaise) ?? false) && (
+                <>
+                  <dt>Item discount (purana bill)</dt>
+                  <dd>
+                    −
+                    {rupee(
+                      preview.b?.lines.reduce(
+                        (s, l) => s + l.discountPaise,
+                        0,
+                      ) ?? 0,
+                      2,
+                    )}
+                  </dd>
+                </>
+              )}
               {invoice.type === "GST invoice" && (
                 <>
                   <dt>
@@ -1519,9 +1569,52 @@ export function InvoiceEditor() {
                   <dd>{rupee(preview.b?.taxPaise ?? 0, 2)}</dd>
                 </>
               )}
-              <dt>Round off</dt>
-              <dd>{rupee(preview.b?.roundOffPaise ?? 0, 2)}</dd>
+              {(preview.b?.billDiscountPaise ?? 0) > 0 && (
+                <>
+                  <dt>Discount / Round off</dt>
+                  <dd>−{rupee(preview.b?.billDiscountPaise ?? 0, 2)}</dd>
+                </>
+              )}
+              {(preview.b?.roundOffPaise ?? 0) !== 0 && (
+                <>
+                  <dt>Round off</dt>
+                  <dd>{rupee(preview.b?.roundOffPaise ?? 0, 2)}</dd>
+                </>
+              )}
             </dl>
+          )}
+          {!advance && (
+            <Field
+              label="Discount / Round off (₹) (optional)"
+              hint="Total dekhkar round figure karne ke liye — GST ke baad lagega"
+            >
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={invoice.billDiscount || ""}
+                placeholder="e.g. 237"
+                onChange={(e) => {
+                  const v = Math.max(0, Number(e.target.value) || 0);
+                  I((s) => ({
+                    ...s,
+                    billDiscount: v,
+                    // Full payment follows the new total after discount.
+                    ...(s.settlement === "full" && preview.b
+                      ? {
+                          paid: Math.max(
+                            0,
+                            (preview.b.subtotalPaise + preview.b.taxPaise) /
+                              100 -
+                              v,
+                          ),
+                        }
+                      : {}),
+                  }));
+                  E("");
+                }}
+              />
+            </Field>
           )}
           <div className="grand-total">
             <small>Grand total</small>
