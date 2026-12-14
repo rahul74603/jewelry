@@ -21,6 +21,18 @@ const gstin = z
     /^(?:[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z])?$/,
     "Check the 15-character GSTIN",
   );
+/** Bill print designs the shop can pick in Settings. Optional on the
+ * profile so old backups (made before templates existed) still restore;
+ * missing means "classic", the original gold look. */
+export const billTemplates = [
+  "classic",
+  "emerald",
+  "royal",
+  "maroon",
+  "charcoal",
+  "rose",
+] as const;
+export type BillTemplate = (typeof billTemplates)[number];
 export const taxRule = z.object({
   hsn: z.string().regex(/^\d{4,8}$/),
   effective: z.string().date("Enter a valid effective date"),
@@ -59,6 +71,7 @@ export const profileSchema = z
     showOwner: z.boolean().optional(),
     roundOff: z.boolean(),
     format: z.enum(["A4", "A5", "80mm", "58mm"]),
+    billTemplate: z.enum(billTemplates).optional(),
     language: z.enum(["en", "hi"]),
     setupComplete: z.boolean(),
   })
@@ -94,6 +107,7 @@ export const makeProfile = (
   taxes: [],
   roundOff: false,
   format: "A4",
+  billTemplate: "classic",
   language: "en",
   setupComplete: false,
 });
@@ -299,6 +313,10 @@ export const invoiceSchema = z.object({
   // Manual GST % chosen on the Billing screen (5/10/15/20). When set, it
   // drives the whole bill's tax and no per-HSN tax rule is needed.
   gstPercent: z.number().min(0).max(100).multipleOf(0.01).optional(),
+  // Bill-level discount / round-off (₹), entered at checkout after GST
+  // is added — the shopkeeper rounds the final total with it. Default 0
+  // so old drafts/backups/sync records without it still parse.
+  billDiscount: money.default(0),
   advanceFor: z.string().trim().min(1).max(240).optional(),
   sourceEstimate: id.optional(),
 });
@@ -376,6 +394,9 @@ export type Invoice = {
   lines: BillLine[];
   subtotalPaise: number;
   taxPaise: number;
+  /** Bill-level discount applied after GST. Optional: bills issued
+   * before this existed have none (treat as 0). */
+  billDiscountPaise?: number;
   roundOffPaise: number;
   totalPaise: number;
   paidPaise: number;
@@ -478,6 +499,7 @@ const invoiceSnapshotSchema = z.looseObject({
   ),
   subtotalPaise: z.number().int().nonnegative(),
   taxPaise: z.number().int().nonnegative(),
+  billDiscountPaise: z.number().int().nonnegative().optional(),
   roundOffPaise: z.number().int(),
   totalPaise: z.number().int().nonnegative(),
   paidPaise: z.number().int().nonnegative(),
