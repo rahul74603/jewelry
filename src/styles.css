@@ -2881,3 +2881,48 @@ td.muted {
     display: none;
   }
 }
+
+/* Bill type picker (Non-GST / GST) + list badges + template picker */
+.bill-type-picker { display: grid; gap: 8px; }
+.bill-type-label { font-weight: 650; font-size: 13px; }
+.bill-type-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bill-type-buttons.small { gap: 8px; }
+.bill-type-btn {
+  border: 2px solid var(--line, #ddd);
+  border-radius: 12px;
+  padding: 12px 10px;
+  background: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+}
+.bill-type-btn small { font-weight: 500; font-size: 11.5px; opacity: 0.75; }
+.bill-type-buttons.small .bill-type-btn { padding: 8px; font-size: 13px; }
+.bill-type-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.bill-type-btn.nongst.on { border-color: #0c6b4f; background: #e7f4ee; color: #0b4a37; }
+.bill-type-btn.gst.on { border-color: #2b4acb; background: #e9eefe; color: #1d2f7a; }
+.bill-type-btn.on { border-color: #95501e; background: #fcf0dd; }
+.bill-type-badge {
+  font-size: 11px; font-weight: 750; padding: 2px 8px; border-radius: 999px;
+  background: #eee; color: #444; white-space: nowrap;
+}
+.bill-type-badge.gst { background: #e9eefe; color: #1d2f7a; }
+.bill-type-badge.nongst { background: #e7f4ee; color: #0b4a37; }
+.template-picker {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px; margin-top: 8px;
+}
+.template-card {
+  border: 2px solid var(--line, #ddd); border-radius: 12px; padding: 6px;
+  background: #fff; cursor: pointer; display: grid; gap: 6px; text-align: left;
+}
+.template-card.on { border-color: #95501e; box-shadow: 0 0 0 2px #f3d9ae; }
+.template-preview {
+  display: block; border-radius: 8px; padding: 14px 8px; text-align: center;
+  font-weight: 700; font-size: 13px; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.template-name { font-size: 12.5px; font-weight: 650; padding: 0 2px 2px; }
