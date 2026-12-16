@@ -1243,21 +1243,62 @@ function DangerZoneSection() {
     </section>
   );
 }
-/** Bill print designs — name + header colours for the preview swatch.
- * The real styling lives in invoice.css under [data-template]. */
+/** Bill designs — 6 structurally different layouts (not just colour).
+ * Ids are the v1.0.69 ids so saved choices keep working; each id now
+ * renders its layout in invoice.css under [data-layout]. The picker
+ * shows a miniature full bill so the shopkeeper sees the layout. */
 const BILL_TEMPLATE_OPTIONS: {
   id: BillTemplate;
   name: string;
+  layout: string;
   colors: [string, string, string];
   ink: string;
 }[] = [
-  { id: "classic", name: "Classic Sona", colors: ["#e99547", "#f3b860", "#f8d892"], ink: "#43250f" },
-  { id: "emerald", name: "Hara Emerald", colors: ["#0b5c43", "#12805c", "#2ea37c"], ink: "#ffffff" },
-  { id: "royal", name: "Royal Neela", colors: ["#1d2f7a", "#2b4acb", "#5b7de0"], ink: "#ffffff" },
-  { id: "maroon", name: "Maroon", colors: ["#5e0f27", "#8c1d40", "#b23a5e"], ink: "#ffffff" },
-  { id: "charcoal", name: "Kala Charcoal", colors: ["#17191c", "#2b2e33", "#454a51"], ink: "#f5c86b" },
-  { id: "rose", name: "Gulabi Rose", colors: ["#e58bab", "#f2b3c6", "#fadbe4"], ink: "#4a1226" },
+  { id: "classic", name: "Classic Table", layout: "classic", colors: ["#e99547", "#f3b860", "#f8d892"], ink: "#43250f" },
+  { id: "emerald", name: "Modern Minimal", layout: "modern", colors: ["#0b5c43", "#12805c", "#2ea37c"], ink: "#ffffff" },
+  { id: "royal", name: "Compact Counter", layout: "compact", colors: ["#1d2f7a", "#2b4acb", "#5b7de0"], ink: "#ffffff" },
+  { id: "maroon", name: "Traditional Border", layout: "traditional", colors: ["#5e0f27", "#8c1d40", "#b23a5e"], ink: "#ffffff" },
+  { id: "charcoal", name: "Premium Dark", layout: "premium", colors: ["#17191c", "#2b2e33", "#454a51"], ink: "#f5c86b" },
+  { id: "rose", name: "Elegant Card", layout: "elegant", colors: ["#e58bab", "#f2b3c6", "#fadbe4"], ink: "#4a1226" },
 ];
+/** Miniature full-bill preview: shop, customer, two items, total —
+ * arranged the way that layout arranges the real bill. */
+function TemplateMiniBill({
+  t,
+  shopName,
+}: {
+  t: (typeof BILL_TEMPLATE_OPTIONS)[number];
+  shopName: string;
+}) {
+  const head = {
+    background: `linear-gradient(105deg, ${t.colors[0]}, ${t.colors[1]}, ${t.colors[2]})`,
+    color: t.ink,
+  };
+  return (
+    <span className="mini-bill" data-layout={t.layout} aria-hidden="true">
+      <span className="mini-head" style={head}>
+        <b>{shopName || "Dukaan ka naam"}</b>
+        <i>Bill INV-01001</i>
+      </span>
+      <span className="mini-meta">
+        <span>Graahak: Priya</span>
+        <span>15 Dec 2026</span>
+      </span>
+      <span className="mini-row">
+        <span>Sona chain 22K · 10g</span>
+        <b>₹72,000</b>
+      </span>
+      <span className="mini-row">
+        <span>Chandi payal · 40g</span>
+        <b>₹7,000</b>
+      </span>
+      <span className="mini-total" style={head}>
+        <span>Grand total</span>
+        <b>₹79,000</b>
+      </span>
+    </span>
+  );
+}
 export function Settings() {
   const { data, perform, demo, license } = useShop(),
     notify = useToast(),
@@ -1469,15 +1510,7 @@ export function Settings() {
                     }
                     onClick={() => set("billTemplate", t.id)}
                   >
-                    <span
-                      className="template-preview"
-                      style={{
-                        background: `linear-gradient(105deg, ${t.colors[0]}, ${t.colors[1]}, ${t.colors[2]})`,
-                        color: t.ink,
-                      }}
-                    >
-                      {p.shopName || "Dukaan ka naam"}
-                    </span>
+<TemplateMiniBill t={t} shopName={p.shopName} />
                     <span className="template-name">
                       {t.name}
                       {(p.billTemplate ?? "classic") === t.id ? " ✓" : ""}
