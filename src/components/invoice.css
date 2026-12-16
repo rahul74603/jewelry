@@ -589,3 +589,174 @@
   --brand-border: #c96b8c;
   --total-bg: #f8d7e1;
 }
+
+/* --- Structural layouts: each template is a different bill, not a
+ * different colour. classic=table, emerald=modern, royal=compact,
+ * maroon=traditional, charcoal=premium, rose=elegant. --- */
+
+/* 2. MODERN MINIMAL — white header left, meta right, hairlines,
+ * totals in a bordered card. */
+.receipt[data-layout="modern"] { border-radius: 0; border-color: #d8e2dc; }
+.receipt[data-layout="modern"] .receipt-brand {
+  background: #fff; color: var(--ink); text-align: left;
+  border-bottom: 2px solid var(--copper); padding: 18px var(--pad) 12px;
+  justify-items: start;
+}
+.receipt[data-layout="modern"] .receipt-brand h2 {
+  font-family: "DM Sans", sans-serif; font-weight: 800; letter-spacing: -0.03em;
+}
+.receipt[data-layout="modern"] .paper-title { padding: 10px 0 4px; }
+.receipt[data-layout="modern"] .paper-title h3 { text-transform: uppercase; font-weight: 800; }
+.receipt[data-layout="modern"] .paper-info section { border: 0; padding: 6px 0; }
+.receipt[data-layout="modern"] .paper-customer { text-align: right; }
+.receipt[data-layout="modern"] .paper-kicker { border-bottom: 0; margin-top: 12px; }
+.receipt[data-layout="modern"] .paper-items th { background: none; border-bottom: 2px solid var(--copper); text-transform: uppercase; font-size: 0.78em; letter-spacing: 0.06em; }
+.receipt[data-layout="modern"] .receipt-totals {
+  border: 1.5px solid var(--copper); border-radius: 10px; padding: 10px 14px;
+  width: min(100%, 340px);
+}
+.receipt[data-layout="modern"] .paper-total { background: none; border-top: 2px solid var(--copper); border-radius: 0; }
+.receipt[data-layout="modern"] .paper-words { background: none; border-left: 0; padding-left: 0; }
+.receipt[data-layout="modern"] .paper-thanks { background: none; }
+
+/* 3. TRADITIONAL BORDERED — double frame, centred shop, boxed
+ * customer/items, serif headings, totals boxed right. */
+.receipt[data-layout="traditional"] {
+  border: 3px double var(--brand-border); border-radius: 0;
+  outline: 1px solid var(--brand-border); outline-offset: -7px;
+}
+.receipt[data-layout="traditional"] .receipt-brand {
+  background: var(--sand); color: var(--ink);
+  border-bottom: 3px double var(--brand-border);
+}
+.receipt[data-layout="traditional"] .paper-title { justify-content: center; text-align: center; }
+.receipt[data-layout="traditional"] .paper-title h3 {
+  font-family: "Lora", serif; font-size: 19px; letter-spacing: 0.02em;
+  border-bottom: 1px solid var(--brand-border); padding-bottom: 2px;
+}
+.receipt[data-layout="traditional"] .paper-info section {
+  border: 1.5px solid var(--brand-border); border-radius: 0; background: var(--sand);
+}
+.receipt[data-layout="traditional"] .paper-items { border: 1.5px solid var(--brand-border); }
+.receipt[data-layout="traditional"] .paper-items th,
+.receipt[data-layout="traditional"] .paper-items td { border: 1px solid var(--line); padding: 6px 7px; }
+.receipt[data-layout="traditional"] .paper-items th { background: var(--sand); text-align: center; }
+.receipt[data-layout="traditional"] .receipt-totals {
+  border: 1.5px solid var(--brand-border); padding: 8px 12px; background: var(--sand);
+}
+.receipt[data-layout="traditional"] .paper-words { border: 1px solid var(--line); border-left: 1px solid var(--line); text-align: center; }
+.receipt[data-layout="traditional"] .paper-sign { text-align: right; }
+.receipt[data-layout="traditional"] .paper-thanks { background: none; font-family: "Lora", serif; font-style: italic; }
+
+/* 4. COMPACT COUNTER — slim header, dense meta, striped rows,
+ * full-width totals strip with big grand total. */
+.receipt[data-layout="compact"] { font-size: 11px; border-radius: 2px; }
+.receipt[data-layout="compact"] .receipt-brand {
+  text-align: left; padding: 9px var(--pad); justify-items: start;
+  border-bottom: 4px solid var(--brand-border);
+}
+.receipt[data-layout="compact"] .receipt-brand h2 { font-size: 21px; font-family: "DM Sans", sans-serif; font-weight: 800; }
+.receipt[data-layout="compact"] .paper-title { padding: 7px 0 5px; }
+.receipt[data-layout="compact"] .paper-info { gap: 0; border: 1px solid var(--line); }
+.receipt[data-layout="compact"] .paper-info section { border: 0; border-radius: 0; padding: 6px 10px; }
+.receipt[data-layout="compact"] .paper-doc { border-right: 1px solid var(--line); }
+.receipt[data-layout="compact"] .paper-kicker { margin: 9px 0 3px; }
+.receipt[data-layout="compact"] .paper-items th { background: var(--brand-a); color: #fff; padding: 4px 5px; }
+.receipt[data-layout="compact"] .paper-items td { padding: 3.5px 5px; border-bottom: 0; }
+.receipt[data-layout="compact"] .paper-items tbody tr:nth-child(even) td { background: var(--sand); }
+.receipt[data-layout="compact"] .receipt-totals {
+  width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+  border-top: 3px solid var(--brand-border); padding-top: 6px;
+}
+.receipt[data-layout="compact"] .paper-total {
+  font-size: 1.45em; padding: 8px 10px; border-radius: 4px;
+}
+.receipt[data-layout="compact"] .paper-words { padding: 5px 10px; }
+.receipt[data-layout="compact"] .paper-thanks { padding: 5px var(--pad); }
+
+/* 5. PREMIUM DARK — dark left sidebar with shop identity, content
+ * on the right, dark totals panel. */
+.receipt[data-layout="premium"] {
+  display: grid; grid-template-columns: 31% 69%;
+  grid-template-areas: "brand content" "brand thanks";
+  border-radius: 8px; overflow: hidden;
+}
+.receipt[data-layout="premium"] .receipt-brand {
+  grid-area: brand; text-align: left; align-content: start;
+  justify-items: start; border-bottom: 0; padding: 24px 18px;
+  background: linear-gradient(180deg, var(--brand-a), var(--brand-b) 60%, var(--brand-c));
+}
+.receipt[data-layout="premium"] .receipt-brand h2 { font-size: 24px; }
+.receipt[data-layout="premium"] .paper-content { grid-area: content; padding: 4px 20px 16px; min-width: 0; }
+.receipt[data-layout="premium"] .paper-thanks { grid-area: thanks; background: #fff; text-align: left; padding-left: 20px; }
+.receipt[data-layout="premium"] .paper-info section { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 8px 2px; }
+.receipt[data-layout="premium"] .paper-items th { background: none; border-bottom: 2px solid #17191c; text-transform: uppercase; font-size: 0.78em; }
+.receipt[data-layout="premium"] .receipt-totals {
+  background: #17191c; color: #f3e9d2; border-radius: 10px;
+  padding: 12px 16px; width: min(100%, 360px);
+}
+.receipt[data-layout="premium"] .receipt-totals .paper-kicker { color: #f5c86b; border-bottom-color: #454a51; }
+.receipt[data-layout="premium"] .paper-total { background: #f5c86b; color: #17191c; border-radius: 6px; }
+.receipt[data-layout="premium"] .paper-balance { border-top-color: #454a51; }
+.receipt[data-layout="premium"] .paper-words { background: var(--sand); border-left-color: #f5c86b; border-radius: 0 8px 8px 0; }
+@media screen and (max-width: 680px) {
+  .receipt[data-layout="premium"] { grid-template-columns: 1fr; grid-template-areas: "brand" "content" "thanks"; }
+  .receipt[data-layout="premium"] .receipt-brand { padding: 16px; }
+  .receipt[data-layout="compact"] .receipt-totals { grid-template-columns: 1fr; gap: 4px; }
+}
+
+/* 6. ELEGANT CARD — soft rounded sections, item rows as cards,
+ * payment summary card, pill title. */
+.receipt[data-layout="elegant"] { border-radius: 18px; background: var(--sand); }
+.receipt[data-layout="elegant"] .receipt-brand {
+  margin: 14px 14px 0; border-radius: 14px; border-bottom: 0; padding: 16px;
+}
+.receipt[data-layout="elegant"] .paper-title h3 {
+  background: #fff; border: 1px solid var(--line); border-radius: 999px;
+  padding: 4px 14px;
+}
+.receipt[data-layout="elegant"] .paper-info section {
+  background: #fff; border-radius: 12px; padding: 12px 14px;
+  box-shadow: 0 2px 8px #7a2c4412;
+}
+.receipt[data-layout="elegant"] .paper-items { border-collapse: separate; border-spacing: 0 6px; }
+.receipt[data-layout="elegant"] .paper-items th { background: none; }
+.receipt[data-layout="elegant"] .paper-items tbody td {
+  background: #fff; border-bottom: 0; padding: 9px 7px;
+}
+.receipt[data-layout="elegant"] .paper-items tbody td:first-child { border-radius: 10px 0 0 10px; }
+.receipt[data-layout="elegant"] .paper-items tbody td:last-child { border-radius: 0 10px 10px 0; }
+.receipt[data-layout="elegant"] .receipt-totals {
+  background: #fff; border-radius: 14px; padding: 12px 16px;
+  box-shadow: 0 2px 8px #7a2c4412; width: min(100%, 350px);
+}
+.receipt[data-layout="elegant"] .paper-total { border-radius: 9px; }
+.receipt[data-layout="elegant"] .paper-words { background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+.receipt[data-layout="elegant"] .paper-thanks { background: none; border-top: 0; }
+
+/* Roll paper: sidebar/card layouts collapse to stacked receipt. */
+.receipt[data-format$="mm"][data-layout="premium"] { display: block; }
+.receipt[data-format$="mm"][data-layout="elegant"] .receipt-brand { margin: 4px; }
+.receipt[data-format$="mm"][data-layout="compact"] .receipt-totals { grid-template-columns: 1fr; }
+.receipt[data-format$="mm"][data-layout="traditional"] { outline-offset: -4px; }
+
+@media print {
+  /* Every layout keeps the A5 one-page budget: shrink sidebars,
+   * cards and strips instead of letting them push to page two. */
+  .receipt[data-format="A5"][data-layout="premium"] { grid-template-columns: 27% 73%; }
+  .receipt[data-format="A5"][data-layout="premium"] .receipt-brand { padding: 4mm 3mm; }
+  .receipt[data-format="A5"][data-layout="premium"] .receipt-brand h2 { font-size: 13pt; }
+  .receipt[data-format="A5"][data-layout="premium"] .paper-content { padding: 0 3mm 1mm; }
+  .receipt[data-format="A5"][data-layout="premium"] .receipt-totals { padding: 2mm 3mm; }
+  .receipt[data-format="A5"][data-layout="elegant"] .receipt-brand { margin: 2mm 2mm 0; padding: 2.4mm; }
+  .receipt[data-format="A5"][data-layout="elegant"] .paper-items { border-spacing: 0 1.2mm; }
+  .receipt[data-format="A5"][data-layout="elegant"] .paper-items tbody td { padding: 1.2mm 1.4mm; }
+  .receipt[data-format="A5"][data-layout="elegant"] .receipt-totals { padding: 2mm 3mm; }
+  .receipt[data-format="A5"][data-layout="compact"] .receipt-brand { padding: 1.4mm 3mm; }
+  .receipt[data-format="A5"][data-layout="compact"] .receipt-totals { gap: 5mm; }
+  .receipt[data-format="A5"][data-layout="modern"] .receipt-brand { padding: 2mm 3mm 1.4mm; }
+  .receipt[data-format="A5"][data-layout="modern"] .receipt-totals { padding: 2mm 3mm; }
+  .receipt[data-format="A5"][data-layout="traditional"] { outline-offset: -4px; }
+  .receipt[data-format="A5"][data-layout="traditional"] .paper-items th,
+  .receipt[data-format="A5"][data-layout="traditional"] .paper-items td { padding: 0.9mm 1.2mm; }
+}
