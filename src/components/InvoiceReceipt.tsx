@@ -168,7 +168,7 @@ function Breakdown({ bill: b, credit }: { bill: Invoice; credit: boolean }) {
       levyRates.set(name, rates);
     }
   return (
-    <section>
+    <section className="paper-amount">
       <h3 className="paper-kicker">Amount summary</h3>
       <dl>
         {entries.map(([label, key]) => {
@@ -235,7 +235,7 @@ function Payment({
     account = (prev ?? 0) + accountDelta(b),
     kistTotal = payments.reduce((s, p) => s + p.amountPaise, 0);
   return (
-    <section>
+    <section className="paper-payment">
       <h3 className="paper-kicker">
         {credit ? "Reversal details" : "Payment summary"}
       </h3>
@@ -308,6 +308,17 @@ function Payment({
     </section>
   );
 }
+/** Template id (saved on profile/bill snapshot) -> structural layout.
+ * Ids stay from v1.0.69 so saved choices keep working; only the
+ * layout each id renders changed from colour-only to full style. */
+const LAYOUTS: Record<string, string> = {
+  classic: "classic",
+  emerald: "modern",
+  royal: "compact",
+  maroon: "traditional",
+  charcoal: "premium",
+  rose: "elegant",
+};
 /** An issued document accepts only its stored snapshot. Never resolve current shop,
  * product, rates, tax configuration, customer balance or branding while printing. */
 export function InvoiceReceipt({
@@ -339,6 +350,7 @@ export function InvoiceReceipt({
         className="receipt"
         data-format={shop.format}
         data-template={shop.billTemplate ?? "classic"}
+        data-layout={LAYOUTS[shop.billTemplate ?? "classic"] ?? "classic"}
       >
         <header
           className="receipt-brand"
@@ -392,7 +404,7 @@ export function InvoiceReceipt({
             </span>
           </div>
           <div className="paper-info">
-            <section>
+            <section className="paper-doc">
               <h4>Document details</h4>
               <strong>{note?.number ?? b.number}</strong>
               <p>
@@ -413,7 +425,7 @@ export function InvoiceReceipt({
                 </p>
               )}
             </section>
-            <section>
+            <section className="paper-customer">
               <h4>Bill to</h4>
               <strong>{b.customer?.name ?? "Walk-in customer"}</strong>
               {[
