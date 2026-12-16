@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import {
   calculateInvoice,
   customerDuePaise,
@@ -209,6 +210,20 @@ describe("Bill templates", () => {
     // Workspace with the bill validates (backup restore path).
     d.invoices = [b];
     expect(() => workspaceSchema.parse(d)).not.toThrow();
+  });
+
+  it("each template id renders a structurally different layout", () => {
+    const css = readFileSync("src/components/invoice.css", "utf8");
+    for (const layout of ["modern", "compact", "traditional", "premium", "elegant"])
+      expect(css).toContain(`[data-layout="${layout}"]`);
+    // Structural markers, not just colours:
+    expect(css).toContain("grid-template-areas"); // premium sidebar
+    expect(css).toContain("3px double"); // traditional frame
+    expect(css).toContain("border-collapse: separate"); // elegant cards
+    expect(css).toContain("nth-child(even)"); // compact stripes
+    // A5 one-page budget kept for every layout.
+    expect(css).toContain('[data-format="A5"][data-layout="premium"]');
+    expect(css).toContain('[data-format="A5"][data-layout="elegant"]');
   });
 });
 
