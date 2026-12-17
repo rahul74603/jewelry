@@ -133,12 +133,12 @@ function readValue(store: PrefsStore, key: string): string | null {
 }
 
 /** The bill-number series for an invoice type (same suffixes as documentNumber). */
-export function seriesForInvoiceType(
-  type: string,
-): "" | "/E" | "/A" | null {
+export type BillSeries = "GST" | "NG" | "/E" | "/A";
+export function seriesForInvoiceType(type: string): BillSeries | null {
   if (type === "Estimate") return "/E";
   if (type === "Advance receipt") return "/A";
-  if (type === "Non-GST bill" || type === "GST invoice") return "";
+  if (type === "GST invoice") return "GST";
+  if (type === "Non-GST bill") return "NG";
   return null;
 }
 
@@ -146,13 +146,17 @@ export function seriesForInvoiceType(
 export function numberSeq(
   number: string,
   prefix: string,
-  series: "" | "/E" | "/A",
+  series: BillSeries,
 ): number | null {
+  if (series === "GST" || series === "NG") {
+    const m = number.match(new RegExp(`^${series}-(\\d+)$`));
+    if (!m) return null;
+    const n = Number(m[1]);
+    return Number.isSafeInteger(n) ? n : null;
+  }
   const esc = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const m = number.match(new RegExp(`^${esc}(?:/([EA]))?-(\\d+)$`));
-  if (!m) return null;
-  const s = m[1] ? `/${m[1]}` : "";
-  if (s !== series) return null;
+  const m = number.match(new RegExp(`^${esc}/([EA])-(\\d+)$`));
+  if (!m || `/${m[1]}` !== series) return null;
   const n = Number(m[2]);
   return Number.isSafeInteger(n) ? n : null;
 }
@@ -215,11 +219,14 @@ export function takeReservedNumber(
   if (series === null) return null;
   const reserve = loadNumberReserve(store);
   const bucket = reserve[series] ?? [];
-  const next = bucket.shift();
-  if (next === undefined) return null;
+  // Purane version ke reserve kiye INV- number nayi series me istemal
+  // nahi honge — galat pattern wale chhod do.
+  let next = bucket.shift();
+  while (next !== undefined && numberSeq(next, "", series) === null && (series === "GST" || series === "NG"))
+    next = bucket.shift();
   reserve[series] = bucket;
   saveNumberReserve(reserve, store);
-  return next;
+  return next ?? null;
 }
 
 // --- Shop + watermark state ---
@@ -390,7 +397,7 @@ export async function reserveNumbers(
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ type, prefix, count, existingMax }),
+        body: JSON.stringify({ type, prefix, count, existingMax, seriesVersion: 2 }),
       },
       RECORD_SYNC_RESERVE_TIMEOUT_MS,
       fetchFn,
@@ -419,8 +426,9 @@ export async function refillNumberReserve(
   try {
     if (!loadShopId(store)) return;
     const reserve = loadNumberReserve(store);
-    const seriesList: { type: string; series: "" | "/E" | "/A" }[] = [
-      { type: "Non-GST bill", series: "" },
+    const seriesList: { type: string; series: BillSeries }[] = [
+      { type: "GST invoice", series: "GST" },
+      { type: "Non-GST bill", series: "NG" },
       { type: "Estimate", series: "/E" },
       { type: "Advance receipt", series: "/A" },
     ];
