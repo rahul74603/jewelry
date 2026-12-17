@@ -112,14 +112,12 @@ export function documentNumber(
   type: Invoice["type"] | "Credit note",
   seq: number,
 ) {
+  // GST / Non-GST: alag series, 1 se start, prefix se kabhi overlap nahi
+  // (GST-10000 aur NG-10000 alag hain). Estimate/Advance purani series.
+  if (type === "GST invoice") return `GST-${String(seq).padStart(4, "0")}`;
+  if (type === "Non-GST bill") return `NG-${String(seq).padStart(4, "0")}`;
   const series =
-    type === "Estimate"
-      ? "/E"
-      : type === "Advance receipt"
-        ? "/A"
-        : type === "Credit note"
-          ? "/C"
-          : "";
+    type === "Estimate" ? "/E" : type === "Advance receipt" ? "/A" : "/C";
   return `${profile.prefix}${series}-${String(seq).padStart(5, "0")}`;
 }
 export function accountDelta(b: Invoice) {
