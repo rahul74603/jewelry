@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import { useShop } from "../lib/store";
 import { rupee, cash, day, priorRate, compact } from "../lib/format";
-import { series, delta, smooth } from "../lib/analytics";
+import { series, delta, smooth, salesSplit } from "../lib/analytics";
 import {
   currentRates,
   indiaDay,
@@ -476,6 +476,23 @@ export default function Dashboard() {
             </Link>
           ))}
         </div>
+        {(() => {
+          const split = salesSplit(data, period);
+          return (
+            <div className="metric-grid" style={{ marginTop: 12 }}>
+              <div className="metric metric-mint">
+                <div className="metric-label"><span>GST bills</span></div>
+                <div className="metric-value">{rupee(split.gst.amount)}</div>
+                <div className="metric-bottom"><span>{split.gst.count} GST invoices</span></div>
+              </div>
+              <div className="metric metric-sand">
+                <div className="metric-label"><span>Non-GST bills</span></div>
+                <div className="metric-value">{rupee(split.nonGst.amount)}</div>
+                <div className="metric-bottom"><span>{split.nonGst.count} Non-GST bills</span></div>
+              </div>
+            </div>
+          );
+        })()}
       </section>
       <div className="analytics-grid">
         <SalesChart data={data} />
