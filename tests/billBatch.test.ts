@@ -224,9 +224,10 @@ describe("Bill templates", () => {
     // A5 one-page budget kept for every layout.
     expect(css).toContain('[data-format="A5"][data-layout="premium"]');
     expect(css).toContain('[data-format="A5"][data-layout="elegant"]');
-    // Bada logo border-touch + right BIS mark
+    // Bada logo border-touch; BIS badge gaya, licence text aaya
     expect(css).toContain('.brand-logo');
-    expect(css).toContain('.bis-mark');
+    expect(css).toContain('.bis-licence');
+    expect(css).not.toContain('.bis-mark');
   });
 });
 
@@ -235,5 +236,27 @@ describe("A5 one page", () => {
     expect(papers.A5).toEqual([148, 210, 6]);
     expect(pageRule("A5")).toContain("size: 148mm 210mm");
     expect(pageRule("A5")).toContain("margin: 6mm");
+  });
+});
+
+describe("BIS licence number", () => {
+  it("old profile bina bisLicence ke parse hota hai", () => {
+    const p = makeProfile("Shop", "Owner", "") as Record<string, unknown>;
+    delete p.bisLicence;
+    expect(() => profileSchema.parse(p)).not.toThrow();
+  });
+  it("licence number profile me save hota hai, badge nahi chhapta", () => {
+    const p = profileSchema.parse({
+      ...makeProfile("Shop", "Owner", ""),
+      bisLicence: "CM/L-1234567890",
+    });
+    expect(p.bisLicence).toBe("CM/L-1234567890");
+    const receipt = readFileSync("src/components/InvoiceReceipt.tsx", "utf8");
+    expect(receipt).toContain("BIS Licence No. {shop.bisLicence}");
+    expect(receipt).toContain("{shop.bisLicence && (");
+    expect(receipt).not.toContain("bis-mark");
+    expect(receipt).not.toContain("HALLMARK");
+    const mgmt = readFileSync("src/pages/Management.tsx", "utf8");
+    expect(mgmt).toContain("BIS licence number (optional)");
   });
 });
