@@ -761,7 +761,7 @@
   .receipt[data-format="A5"][data-layout="traditional"] .paper-items td { padding: 0.9mm 1.2mm; }
 }
 
-/* --- Bada logo (header border touch) + right BIS mark --- */
+/* --- Bada logo (header border touch) + right BIS licence --- */
 .receipt .receipt-brand { grid-template-columns: minmax(0,1fr); }
 .receipt .receipt-brand:has(.brand-logo) {
   grid-template-columns: minmax(84px, 18%) 1fr minmax(64px, 14%);
@@ -784,13 +784,10 @@
   display: flex; flex-direction: column; align-items: flex-end;
   justify-content: center; gap: 6px; align-self: center;
 }
-.receipt .bis-mark {
-  display: inline-flex; flex-direction: column; align-items: center;
-  border: 2px solid currentColor; border-radius: 6px;
-  padding: 3px 8px 2px; line-height: 1.05; text-align: center;
+.receipt .bis-licence {
+  font-size: 11px; font-weight: 700; line-height: 1.3;
+  text-align: right; overflow-wrap: anywhere;
 }
-.receipt .bis-mark strong { font-size: 17px; letter-spacing: 0.14em; font-weight: 800; }
-.receipt .bis-mark small { font-size: 7.5px; letter-spacing: 0.22em; font-weight: 700; }
 .receipt .brand-marks .approved-mark { max-width: 64px; max-height: 44px; object-fit: contain; }
 /* Premium sidebar: logo upar full-width, border touch */
 .receipt[data-layout="premium"] .receipt-brand:has(.brand-logo) {
@@ -799,6 +796,7 @@
 .receipt[data-layout="premium"] .brand-logo { margin: 0 -18px 10px; min-height: 110px; }
 .receipt[data-layout="premium"] .brand-logo img { object-position: center; }
 .receipt[data-layout="premium"] .brand-marks { align-items: flex-start; }
+.receipt[data-layout="premium"] .bis-licence { text-align: left; }
 /* Elegant card header ke andar logo box touch kare */
 .receipt[data-layout="elegant"] .receipt-brand:has(.brand-logo) { padding: 0 16px 0 0; overflow: hidden; }
 /* Compact: slim header me bhi logo full-height */
@@ -806,11 +804,11 @@
 .receipt[data-layout="compact"] .receipt-brand > div { padding: 7px 0; }
 /* Roll paper chhota */
 .receipt[data-format$="mm"] .brand-logo, .receipt[data-format$="mm"] .brand-logo img { min-height: 52px; }
-.receipt[data-format$="mm"] .bis-mark strong { font-size: 12px; }
+.receipt[data-format$="mm"] .bis-licence { font-size: 9px; }
 @media print {
   .receipt[data-format="A5"] .brand-logo, .receipt[data-format="A5"] .brand-logo img { min-height: 20mm; }
   .receipt[data-format="A5"] .receipt-brand > div { padding: 2.5mm 0; }
-  .receipt[data-format="A5"] .bis-mark strong { font-size: 13pt; }
+  .receipt[data-format="A5"] .bis-licence { font-size: 8.5pt; }
   .receipt[data-format="A5"][data-layout="premium"] .brand-logo { margin: 0 -3mm 2mm; min-height: 24mm; }
 }
 @media print {
