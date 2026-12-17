@@ -475,12 +475,32 @@ export function demoMutation(
     // print the same bill number. The reserve lives in the app, so a
     // bad or missing value simply falls back to the local number.
     const serverNumber = (raw as { serverNumber?: unknown } | null)?.serverNumber;
+    // GST/NG series: sirf sahi pattern wala reserved number chalega;
+    // purana INV- reserve nayi series me nahi ghusega.
+    const patternOk =
+      i.type === "GST invoice"
+        ? /^GST-\d+$/
+        : i.type === "Non-GST bill"
+          ? /^NG-\d+$/
+          : null;
+    const localSeq = () => {
+      if (patternOk) {
+        let max = 0;
+        for (const b of d.invoices) {
+          const m = b.number.match(patternOk) && b.number.match(/-(\d+)$/);
+          if (m) max = Math.max(max, Number(m[1]));
+        }
+        return max + 1; // nayi series 1 se, purane INV count nahi hote
+      }
+      return 1001 + d.invoices.length;
+    };
     const number =
       typeof serverNumber === "string" &&
       serverNumber.length >= 1 &&
-      serverNumber.length <= 80
+      serverNumber.length <= 80 &&
+      (!patternOk || patternOk.test(serverNumber))
         ? serverNumber
-        : documentNumber(d.profile, i.type, 1001 + d.invoices.length);
+        : documentNumber(d.profile, i.type, localSeq());
     const b = calculateInvoice(
       d,
       i,
