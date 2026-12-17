@@ -134,8 +134,8 @@ function downloadRecord(
 
 describe("seriesForInvoiceType / numberSeq / existingMaxForSeries", () => {
   it("maps types to series, and rejects credit notes + unknown types", () => {
-    expect(seriesForInvoiceType("Non-GST bill")).toBe("");
-    expect(seriesForInvoiceType("GST invoice")).toBe("");
+    expect(seriesForInvoiceType("Non-GST bill")).toBe("NG");
+    expect(seriesForInvoiceType("GST invoice")).toBe("GST");
     expect(seriesForInvoiceType("Estimate")).toBe("/E");
     expect(seriesForInvoiceType("Advance receipt")).toBe("/A");
     expect(seriesForInvoiceType("Credit note")).toBeNull();
@@ -143,10 +143,11 @@ describe("seriesForInvoiceType / numberSeq / existingMaxForSeries", () => {
   });
 
   it("parses the trailing digits only for the matching prefix + series", () => {
-    expect(numberSeq("INV-01171", "INV", "")).toBe(1171);
+    expect(numberSeq("GST-0001", "INV", "GST")).toBe(1);
+    expect(numberSeq("NG-10000", "INV", "NG")).toBe(10000);
+    expect(numberSeq("GST-0001", "INV", "NG")).toBeNull();
+    expect(numberSeq("INV-01171", "INV", "GST")).toBeNull();
     expect(numberSeq("INV/E-01001", "INV", "/E")).toBe(1001);
-    expect(numberSeq("INV/E-01001", "INV", "")).toBeNull();
-    expect(numberSeq("INV-01171", "INV", "/E")).toBeNull();
     expect(numberSeq("SON-01171", "INV", "")).toBeNull();
     expect(numberSeq("INV-ABC", "INV", "")).toBeNull();
   });
@@ -154,10 +155,12 @@ describe("seriesForInvoiceType / numberSeq / existingMaxForSeries", () => {
   it("existingMaxForSeries takes the max per series", () => {
     const invoices = [
       { number: "INV-01171" },
-      { number: "INV-01172" },
+      { number: "NG-0007" },
+      { number: "GST-0003" },
       { number: "INV/E-01005" },
     ];
-    expect(existingMaxForSeries(invoices, "Non-GST bill", "INV")).toBe(1172);
+    expect(existingMaxForSeries(invoices, "Non-GST bill", "INV")).toBe(7);
+    expect(existingMaxForSeries(invoices, "GST invoice", "INV")).toBe(3);
     expect(existingMaxForSeries(invoices, "Estimate", "INV")).toBe(1005);
     expect(existingMaxForSeries(invoices, "Advance receipt", "INV")).toBe(0);
   });
@@ -168,14 +171,14 @@ describe("takeReservedNumber", () => {
     const { store } = memoryRecordSyncStore();
     store.set(
       "aurum:recordsync:reserve",
-      JSON.stringify({ "": ["INV-01171", "INV-01172"], "/E": ["INV/E-01001"] }),
+      JSON.stringify({ NG: ["INV-01171", "NG-0001", "NG-0002"], "/E": ["INV/E-01001"] }),
     );
-    expect(takeReservedNumber("Non-GST bill", store)).toBe("INV-01171");
+    expect(takeReservedNumber("Non-GST bill", store)).toBe("NG-0001");
     expect(takeReservedNumber("Estimate", store)).toBe("INV/E-01001");
     expect(takeReservedNumber("Estimate", store)).toBeNull();
     expect(takeReservedNumber("Advance receipt", store)).toBeNull();
     expect(takeReservedNumber("Credit note", store)).toBeNull();
-    expect(loadNumberReserve(store)).toEqual({ "": ["INV-01172"], "/E": [] });
+    expect(loadNumberReserve(store)).toEqual({ NG: ["NG-0002"], "/E": [], "/A": [] });
   });
 });
 
@@ -339,6 +342,7 @@ describe("reserveNumbers / flushOutbox / downloadRecords", () => {
       prefix: "INV",
       count: 2,
       existingMax: 1170,
+      seriesVersion: 2,
     });
   });
 
@@ -440,7 +444,7 @@ describe("syncOnOpen", () => {
     expect(loadShopId(store)).toBe("aabbccddeeff");
     expect(loadLastSeq(store)).toBe(1);
     expect(loadOutbox(store)).toEqual([]);
-    expect(loadNumberReserve(store)[""]).toHaveLength(5);
+    expect(loadNumberReserve(store)["GST"]).toHaveLength(5);
   });
 
   it("a device with no shop stays local and records the reason", async () => {
@@ -496,12 +500,12 @@ describe("demoMutation serverNumber override", () => {
       paid: preview.totalPaise / 100,
       confirmation: { totalPaise: preview.totalPaise, balancePaise: 0 },
     };
-    const reserved = demoMutation(w, "invoice", { ...full, serverNumber: "INV-01171" });
-    expect(reserved.invoices[reserved.invoices.length - 1].number).toBe("INV-01171");
+    const reserved = demoMutation(w, "invoice", { ...full, serverNumber: "NG-0009" });
+    expect(reserved.invoices[reserved.invoices.length - 1].number).toBe("NG-0009");
     const local = demoMutation(w, "invoice", { ...full, id: key() });
     const lastLocal = local.invoices[local.invoices.length - 1].number;
-    expect(lastLocal).not.toBe("INV-01171");
-    expect(lastLocal.startsWith("INV-")).toBe(true);
+    expect(lastLocal).not.toBe("NG-0009");
+    expect(lastLocal.startsWith("NG-")).toBe(true);
   });
 });
 
