@@ -1588,6 +1588,18 @@ export function Settings() {
                 />
               </Field>
             ))}
+            <Field label="BIS licence number (optional)">
+              <input
+                value={p.bisLicence ?? ""}
+                maxLength={40}
+                onChange={(e) => set("bisLicence", e.target.value)}
+              />
+            </Field>
+            <p className="muted">
+              Dukaan BIS registered hai to licence number daalo — bill
+              par right side chhapega. Khali chhodo to kuch nahi
+              chhapega.
+            </p>
             <div className="info-box full">
               <ReceiptText />
               <p>
