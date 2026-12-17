@@ -224,6 +224,9 @@ describe("Bill templates", () => {
     // A5 one-page budget kept for every layout.
     expect(css).toContain('[data-format="A5"][data-layout="premium"]');
     expect(css).toContain('[data-format="A5"][data-layout="elegant"]');
+    // Bada logo border-touch + right BIS mark
+    expect(css).toContain('.brand-logo');
+    expect(css).toContain('.bis-mark');
   });
 });
 
