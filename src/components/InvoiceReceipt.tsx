@@ -356,7 +356,7 @@ export function InvoiceReceipt({
           className="receipt-brand"
           data-badged={!!b.authorizedMark && !note}
         >
-          {shop.logo && <img src={shop.logo} alt="Shop logo" />}
+          {shop.logo && (<span className="brand-logo"><img src={shop.logo} alt="Shop logo" /></span>)}
           <div>
             <h2>{shop.shopName}</h2>
             {shop.showOwner && shop.ownerName && <p>{shop.ownerName}</p>}
@@ -381,13 +381,19 @@ export function InvoiceReceipt({
               </p>
             )}
           </div>
-          {b.authorizedMark && !note && (
-            <img
-              className="approved-mark"
-              src={b.authorizedMark.artwork}
-              alt={"Authorised mark · " + b.authorizedMark.reference}
-            />
-          )}
+          <span className="brand-marks">
+            <span className="bis-mark" aria-label="BIS Hallmark">
+              <strong>BIS</strong>
+              <small>HALLMARK</small>
+            </span>
+            {b.authorizedMark && !note && (
+              <img
+                className="approved-mark"
+                src={b.authorizedMark.artwork}
+                alt={"Authorised mark · " + b.authorizedMark.reference}
+              />
+            )}
+          </span>
         </header>
         <div className="paper-content">
           <div className="paper-title">
