@@ -32,3 +32,16 @@ export function smooth(points: number[][]) {
   }
   return s;
 }
+
+/** GST vs Non-GST summary split for the dashboard period. */
+export function salesSplit(data: Workspace, n: number) {
+  const from = Date.now() - (n - 1) * 86400000;
+  const inPeriod = saleInvoices(data).filter(
+    (b) => indiaDay(b.issuedAt) >= indiaDay(from),
+  );
+  const part = (type: string) => {
+    const rows = inPeriod.filter((b) => b.type === type);
+    return { count: rows.length, amount: rows.reduce((v, b) => v + b.totalPaise, 0) };
+  };
+  return { gst: part("GST invoice"), nonGst: part("Non-GST bill") };
+}
