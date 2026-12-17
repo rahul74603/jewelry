@@ -53,6 +53,9 @@ export const profileSchema = z
     accountName: z.string().trim().max(100).optional(),
     accountNumber: z.string().trim().max(40).optional(),
     ifsc: z.string().trim().max(20).optional(),
+    // BIS licence number — optional, printed on bill header only when
+    // filled. Optional so old profiles/backups still validate.
+    bisLicence: z.string().trim().max(40).optional(),
     logo: z
       .string()
       .max(150000)
@@ -101,6 +104,7 @@ export const makeProfile = (
   accountName: "",
   accountNumber: "",
   ifsc: "",
+  bisLicence: "",
   logo: "",
   prefix: "INV",
   gstRegistered: false,
