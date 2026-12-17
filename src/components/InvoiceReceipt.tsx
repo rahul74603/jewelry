@@ -382,10 +382,11 @@ export function InvoiceReceipt({
             )}
           </div>
           <span className="brand-marks">
-            <span className="bis-mark" aria-label="BIS Hallmark">
-              <strong>BIS</strong>
-              <small>HALLMARK</small>
-            </span>
+            {shop.bisLicence && (
+              <span className="bis-licence">
+                BIS Licence No. {shop.bisLicence}
+              </span>
+            )}
             {b.authorizedMark && !note && (
               <img
                 className="approved-mark"
