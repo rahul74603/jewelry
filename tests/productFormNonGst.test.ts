@@ -7,14 +7,14 @@ import {
 } from "../functions/src/core/model";
 
 describe("Non-GST on/off switch", () => {
-  it("purana profile bina showNonGstBill ke parse hota hai (default ON)", () => {
+  it("purana profile bina showNonGstBill ke parse hota hai (default OFF, Non-GST gayab)", () => {
     const p = makeProfile("Shop", "Owner", "") as Record<string, unknown>;
     delete p.showNonGstBill;
     const parsed = profileSchema.parse(p);
     expect(parsed.showNonGstBill).toBeUndefined();
-    // Billing screen: undefined matlab button dikhega
+    // Billing screen: sirf === true par Non-GST button, warna gayab
     const billing = readFileSync("src/pages/Billing.tsx", "utf8");
-    expect(billing).toContain("data.profile.showNonGstBill !== false");
+    expect(billing).toContain("{data.profile.showNonGstBill === true && (");
   });
   it("switch band save hota hai aur Settings me hai", () => {
     const p = profileSchema.parse({
@@ -26,8 +26,29 @@ describe("Non-GST on/off switch", () => {
     expect(mgmt).toContain("Non-GST bill wala button dikhao");
     expect(mgmt).toContain('set("showNonGstBill", e.target.checked)');
   });
-  it("naya profile default ON rakhta hai", () => {
-    expect(makeProfile("Shop", "Owner", "").showNonGstBill).toBe(true);
+  it("switch band + gstRegistered OFF: Non-GST hamesha gayab, GST hi khulega", () => {
+    // 1.0.73 ki galti: gstRegistered OFF dukaan par switch band karne
+    // par bhi Non-GST dikhta tha aur GST grey tha.
+    const p = profileSchema.parse({
+      ...makeProfile("Shop", "Owner", ""),
+      showNonGstBill: false,
+      gstRegistered: false,
+    });
+    expect(p.showNonGstBill).toBe(false);
+    expect(p.gstRegistered).toBe(false);
+    const billing = readFileSync("src/pages/Billing.tsx", "utf8");
+    // Non-GST button sirf switch par nirbhar, gstRegistered par nahi
+    expect(billing).toContain("{data.profile.showNonGstBill === true && (");
+    expect(billing).not.toContain("!data.profile.gstRegistered) && (");
+    // Naya bill aur estimate-convert seedha GST, bina gstRegistered shart
+    expect(billing).toContain("data.profile.showNonGstBill !== true");
+    // Switch band karte hi Settings me gstRegistered auto ON + GSTIN box
+    const mgmt = readFileSync("src/pages/Management.tsx", "utf8");
+    expect(mgmt).toContain('if (!e.target.checked) set("gstRegistered", true)');
+    expect(mgmt).toContain("GSTIN (GST bill ke liye jaruri)");
+  });
+  it("naya profile default OFF rakhta hai (sirf GST)", () => {
+    expect(makeProfile("Shop", "Owner", "").showNonGstBill).toBe(false);
   });
 });
 
