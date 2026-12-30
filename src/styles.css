@@ -2958,3 +2958,19 @@ td.muted {
 }
 .mini-bill[data-layout="elegant"] .mini-total { border-radius: 9px; }
 .template-name { font-size: 12.5px; font-weight: 650; padding: 0 2px 2px; }
+
+.more-detail {
+  margin-top: 16px;
+  border: 1px dashed var(--border, #d8d2c4);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+.more-detail summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 0;
+}
+.more-detail .form-grid {
+  margin-top: 12px;
+}
