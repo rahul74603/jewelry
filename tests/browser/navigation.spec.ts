@@ -35,7 +35,7 @@ test("Browser Back dismisses a transient overlay without consuming the previous 
   ).toBeVisible();
 });
 for (const [path, button, field] of [
-  ["inventory", "Add product", "Product name"],
+  ["inventory", "Add product", "Cheez ka naam (Product name)"],
   ["customers", "Add customer", "Customer name"],
 ] as const)
   test(`Dirty ${path}: Back keeps values until explicitly discarded`, async ({
