@@ -142,6 +142,16 @@ function ProductForm({ close }: { close: () => void }) {
             }
             v.purity = purityOther.trim();
           }
+          // SKU chhupa hai aur khali chhodna aam baat hai — khali ho
+          // to khud bana do, warna save ruk jayega.
+          if (!v.sku.trim())
+            v.sku =
+              "SKU-" +
+              Date.now().toString(36).toUpperCase() +
+              Math.floor(Math.random() * 1296)
+                .toString(36)
+                .toUpperCase()
+                .padStart(2, "0");
           await perform("product", v);
           notify("Product added to inventory.");
           markSaved(document.querySelector("[role=dialog]"));
@@ -152,17 +162,10 @@ function ProductForm({ close }: { close: () => void }) {
       })}
     >
       <div className="form-grid">
-        {(
-          [
-            ["name", "Product name"],
-            ["sku", "SKU / barcode"],
-          ] as const
-        ).map(([k, t]) => (
-          <Field key={k} label={t}>
-            <input {...register(k)} />
-          </Field>
-        ))}
-        <Field label="Category">
+        <Field label="Cheez ka naam (Product name)">
+          <input {...register("name")} placeholder="e.g. Sone ki angoothi" />
+        </Field>
+        <Field label="Type (Category)">
           <Select {...register("category")}>
             {PRODUCT_CATEGORIES.map((c) => (
               <option key={c}>{c}</option>
@@ -171,7 +174,7 @@ function ProductForm({ close }: { close: () => void }) {
           </Select>
         </Field>
         {categoryVal === OTHER_OPTION && (
-          <Field label="Custom category">
+          <Field label="Apna type likho">
             <input
               value={catOther}
               onChange={(e) => setCatOther(e.target.value)}
@@ -179,7 +182,7 @@ function ProductForm({ close }: { close: () => void }) {
             />
           </Field>
         )}
-        <Field label="Metal">
+        <Field label="Dhaatu (Metal)">
           <Select
             {...register("metal", {
               onChange: (e) => {
@@ -196,7 +199,7 @@ function ProductForm({ close }: { close: () => void }) {
           </Select>
         </Field>
         {metalVal === OTHER_OPTION && (
-          <Field label="Custom metal">
+          <Field label="Apni dhaatu likho">
             <input
               value={metalOther}
               onChange={(e) => setMetalOther(e.target.value)}
@@ -205,7 +208,7 @@ function ProductForm({ close }: { close: () => void }) {
           </Field>
         )}
         {purityOptions.length ? (
-          <Field label="Purity">
+          <Field label="Shuddhta (Purity)">
             <Select {...register("purity")}>
               {purityOptions.map((p) => (
                 <option key={p}>{p}</option>
@@ -214,12 +217,12 @@ function ProductForm({ close }: { close: () => void }) {
             </Select>
           </Field>
         ) : (
-          <Field label="Purity">
+          <Field label="Shuddhta (Purity)">
             <input {...register("purity")} placeholder="e.g. 22K" />
           </Field>
         )}
         {purityVal === OTHER_OPTION && purityOptions.length > 0 && (
-          <Field label="Custom purity">
+          <Field label="Apni shuddhta likho">
             <input
               value={purityOther}
               onChange={(e) => setPurityOther(e.target.value)}
@@ -227,39 +230,61 @@ function ProductForm({ close }: { close: () => void }) {
             />
           </Field>
         )}
-        <Field label="HUID (if applicable)">
-          <input {...register("huid")} />
+        <Field label="Ek piece ka wazan (gram)">
+          <input
+            type="number"
+            min="0"
+            step={0.001}
+            {...register("gross", { valueAsNumber: true })}
+          />
         </Field>
-        {(
-          [
-            ["gross", "Gross weight / piece (g)", 0.001],
-            ["stone", "Stone weight (g)", 0.001],
-            ["deduction", "Other deduction (g)", 0.001],
-            ["stock", "Opening pieces", 1],
-            ["cost", "Unit purchase cost (₹)", 0.01],
-            ["making", "Default making amount / rate", 0.01],
-          ] as const
-        ).map(([k, t, step]) => (
-          <Field key={k} label={t}>
-            <input
-              type="number"
-              min="0"
-              step={step}
-              {...register(k, { valueAsNumber: true })}
-            />
-          </Field>
-        ))}
-        <Field label="Making calculation">
-          <select {...register("makingMode")}>
-            <option>Fixed</option>
-            <option>Per gram</option>
-            <option>Percentage</option>
-          </select>
-        </Field>
-        <Field label="HSN code">
-          <input {...register("hsn")} />
+        <Field label="Kitne piece hain">
+          <input
+            type="number"
+            min="0"
+            step={1}
+            {...register("stock", { valueAsNumber: true })}
+          />
         </Field>
       </div>
+      <details className="more-detail">
+        <summary>Aur detail (optional) — jarurat ho tabhi bharo</summary>
+        <div className="form-grid">
+          <Field label="SKU / barcode (optional)">
+            <input {...register("sku")} />
+          </Field>
+          <Field label="HUID (ho to)">
+            <input {...register("huid")} />
+          </Field>
+          {(
+            [
+              ["stone", "Patthar ka wazan (gram)", 0.001],
+              ["deduction", "Aur katauti (gram)", 0.001],
+              ["cost", "Kharid daam ek piece (₹)", 0.01],
+              ["making", "Banwai / making (₹)", 0.01],
+            ] as const
+          ).map(([k, t, step]) => (
+            <Field key={k} label={t}>
+              <input
+                type="number"
+                min="0"
+                step={step}
+                {...register(k, { valueAsNumber: true })}
+              />
+            </Field>
+          ))}
+          <Field label="Making ka hisaab">
+            <select {...register("makingMode")}>
+              <option>Fixed</option>
+              <option>Per gram</option>
+              <option>Percentage</option>
+            </select>
+          </Field>
+          <Field label="HSN code (optional)">
+            <input {...register("hsn")} />
+          </Field>
+        </div>
+      </details>
       <Problem message={error || validation(errors)} />
       <div className="modal-actions">
         <button type="button" className="btn outline" onClick={close}>
@@ -517,8 +542,8 @@ export function Inventory() {
       />
       <Modal
         open={params.has("new")}
-        title="Add a product"
-        description="Weights and costs are per piece. Opening stock is recorded separately."
+        title="Nayi cheez jodo (Add a product)"
+        description="Sirf upar wali 6 cheez bharo — naam, type, dhaatu, shuddhta, wazan, kitne piece. Baaki jarurat ho tabhi."
         routePanel
         onClose={closePanel}
         wide
