@@ -53,6 +53,7 @@ import {
 } from "../../functions/src/core/billing";
 import { InvoiceReceipt } from "../components/InvoiceReceipt";
 import { KhataPayForm } from "../components/KhataPayForm";
+import { formatTola } from "../lib/tola";
 import {
   allocations,
   supplyStates,
@@ -317,8 +318,7 @@ export function InvoiceEditor() {
         ...original,
         id: key(),
         type: params.has("convert")
-          ? data.profile.showNonGstBill === false &&
-            data.profile.gstRegistered
+          ? data.profile.showNonGstBill !== true
             ? "GST invoice"
             : "Non-GST bill"
           : copy.type,
@@ -333,13 +333,10 @@ export function InvoiceEditor() {
       customerId: "",
       type: params.has("estimate")
         ? "Estimate"
-        : data.profile.showNonGstBill === false &&
-            data.profile.gstRegistered
+        : data.profile.showNonGstBill !== true
           ? "GST invoice"
           : "Non-GST bill",
-      ...(data.profile.showNonGstBill === false &&
-      data.profile.gstRegistered &&
-      !params.has("estimate")
+      ...(data.profile.showNonGstBill !== true && !params.has("estimate")
         ? { gstPercent: defaultGstPercent(data.profile) }
         : {}),
       placeOfSupply: homeState(data.profile),
@@ -943,8 +940,7 @@ export function InvoiceEditor() {
               <div className="bill-type-picker full">
                 <span className="bill-type-label">Bill ka type chuno</span>
                 <div className="bill-type-buttons">
-                  {(data.profile.showNonGstBill !== false ||
-                    !data.profile.gstRegistered) && (
+                  {data.profile.showNonGstBill === true && (
                     <button
                       type="button"
                       className={
@@ -963,12 +959,16 @@ export function InvoiceEditor() {
                       "bill-type-btn gst" +
                       (invoice.type === "GST invoice" ? " on" : "")
                     }
-                    disabled={!data.profile.gstRegistered}
+                    disabled={
+                      !data.profile.gstRegistered &&
+                      data.profile.showNonGstBill === true
+                    }
                     onClick={() => setType("GST invoice")}
                   >
                     GST Bill
                     <small>
-                      {data.profile.gstRegistered
+                      {data.profile.gstRegistered ||
+                      data.profile.showNonGstBill !== true
                         ? "GST tax invoice"
                         : "Pehle Settings me GSTIN dalo"}
                     </small>
@@ -1228,7 +1228,7 @@ export function InvoiceEditor() {
                         <div>
                           <strong>{p?.name ?? "Missing product"}</strong>
                           <small>
-                            {p?.metal} · {p?.purity} · {p?.gross} g gross
+                            {p?.metal} · {p?.purity} · {p?.gross} g gross {formatTola(p?.gross ?? 0)}
                           </small>
                         </div>
                         <button
@@ -1494,6 +1494,11 @@ export function InvoiceEditor() {
                     onChange={(e) => setQaWeight(e.target.value)}
                     placeholder="e.g. 5"
                   />
+                  {formatTola(Number(qaWeight)) && (
+                    <small className="muted">
+                      {formatTola(Number(qaWeight))} · 10 gram = 1 tola
+                    </small>
+                  )}
                 </Field>
                 <Field label={`${makingAmountLabel(qaMakingMode)} (optional)`}>
                   <input
