@@ -45,6 +45,7 @@ import {
   puritiesFor,
 } from "../lib/catalog";
 import { useShop, useToast } from "../lib/store";
+import { formatTola } from "../lib/tola";
 import {
   cash,
   rupee,
@@ -110,7 +111,8 @@ function ProductForm({ close }: { close: () => void }) {
   });
   const metalVal = watch("metal"),
     categoryVal = watch("category"),
-    purityVal = watch("purity");
+    purityVal = watch("purity"),
+    grossVal = watch("gross");
   // Purity options follow the chosen metal; a custom metal has no list,
   // so purity becomes a free text field in that case.
   const purityOptions =
@@ -237,6 +239,11 @@ function ProductForm({ close }: { close: () => void }) {
             step={0.001}
             {...register("gross", { valueAsNumber: true })}
           />
+          {formatTola(Number(grossVal)) && (
+            <small className="muted">
+              {formatTola(Number(grossVal))} · 10 gram = 1 tola
+            </small>
+          )}
         </Field>
         <Field label="Kitne piece hain">
           <input
