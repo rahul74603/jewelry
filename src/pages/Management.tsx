@@ -1526,12 +1526,26 @@ export function Settings() {
             <label className="check-line full">
               <input
                 type="checkbox"
-                checked={p.showNonGstBill !== false}
-                onChange={(e) => set("showNonGstBill", e.target.checked)}
+                checked={p.showNonGstBill === true}
+                onChange={(e) => {
+                  set("showNonGstBill", e.target.checked);
+                  // Non-GST band matlab sirf GST bill — GST-registered
+                  // apne aap ON, warna GST button grey reh jata tha.
+                  if (!e.target.checked) set("gstRegistered", true);
+                }}
               />
               Non-GST bill wala button dikhao (band karne par sirf GST
               bill banega, purane Non-GST bill waise hi rahenge)
             </label>
+            {p.showNonGstBill !== true && (
+              <Field label="GSTIN (GST bill ke liye jaruri)">
+                <input
+                  value={p.gstin}
+                  required
+                  onChange={(e) => set("gstin", e.target.value.toUpperCase())}
+                />
+              </Field>
+            )}
             <label className="check-line full">
               <input
                 type="checkbox"
