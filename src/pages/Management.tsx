@@ -1526,6 +1526,15 @@ export function Settings() {
             <label className="check-line full">
               <input
                 type="checkbox"
+                checked={p.showNonGstBill !== false}
+                onChange={(e) => set("showNonGstBill", e.target.checked)}
+              />
+              Non-GST bill wala button dikhao (band karne par sirf GST
+              bill banega, purane Non-GST bill waise hi rahenge)
+            </label>
+            <label className="check-line full">
+              <input
+                type="checkbox"
                 checked={!!p.showOwner}
                 onChange={(e) => set("showOwner", e.target.checked)}
               />
