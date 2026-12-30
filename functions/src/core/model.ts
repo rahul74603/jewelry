@@ -56,8 +56,8 @@ export const profileSchema = z
     // BIS licence number — optional, printed on bill header only when
     // filled. Optional so old profiles/backups still validate.
     bisLicence: z.string().trim().max(40).optional(),
-    // Non-GST bill button on/off. Optional: old profiles/backups
-    // without it mean ON, so existing shops see no change.
+    // Non-GST bill button on/off, default OFF: only shops that turn
+    // it ON in Settings see the Non-GST button; otherwise GST only.
     showNonGstBill: z.boolean().optional(),
     logo: z
       .string()
@@ -108,7 +108,7 @@ export const makeProfile = (
   accountNumber: "",
   ifsc: "",
   bisLicence: "",
-  showNonGstBill: true,
+  showNonGstBill: false,
   logo: "",
   prefix: "INV",
   gstRegistered: false,
