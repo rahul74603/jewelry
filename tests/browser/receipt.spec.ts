@@ -278,13 +278,17 @@ test("Silver Payal is one uncluttered A4 page: actual ₹2,100, no tax/empty con
   await button(page, "Add product").click();
   const dialog = page.getByRole("dialog");
   for (const [name, value] of [
-    ["Product name", "चाँदी पायल / Silver Payal"],
-    ["SKU / barcode", "PAYAL-1"],
-    ["Category", "Payal"],
-    ["Metal", "Silver"],
-    ["Purity", "Fine"],
-    ["Gross weight / piece (g)", "10"],
-    ["Default making amount / rate", "200"],
+    ["Cheez ka naam (Product name)", "चाँदी पायल / Silver Payal"],
+    ["Type (Category)", "Payal"],
+    ["Dhaatu (Metal)", "Silver"],
+    ["Shuddhta (Purity)", "Fine"],
+    ["Ek piece ka wazan (gram)", "10"],
+  ])
+    await dialog.getByLabel(name, { exact: true }).fill(value);
+  await dialog.getByText(/Aur detail/).click();
+  for (const [name, value] of [
+    ["SKU / barcode (optional)", "PAYAL-1"],
+    ["Banwai / making (₹)", "200"],
   ])
     await dialog.getByLabel(name, { exact: true }).fill(value);
   await dialog
