@@ -316,7 +316,12 @@ export function InvoiceEditor() {
       return {
         ...original,
         id: key(),
-        type: params.has("convert") ? "Non-GST bill" : copy.type,
+        type: params.has("convert")
+          ? data.profile.showNonGstBill === false &&
+            data.profile.gstRegistered
+            ? "GST invoice"
+            : "Non-GST bill"
+          : copy.type,
         paid: 0,
         mode: copy.mode === "Split" ? "Cash" : copy.mode,
         settlement: "part",
@@ -326,7 +331,17 @@ export function InvoiceEditor() {
     return {
       id: key(),
       customerId: "",
-      type: params.has("estimate") ? "Estimate" : "Non-GST bill",
+      type: params.has("estimate")
+        ? "Estimate"
+        : data.profile.showNonGstBill === false &&
+            data.profile.gstRegistered
+          ? "GST invoice"
+          : "Non-GST bill",
+      ...(data.profile.showNonGstBill === false &&
+      data.profile.gstRegistered &&
+      !params.has("estimate")
+        ? { gstPercent: defaultGstPercent(data.profile) }
+        : {}),
       placeOfSupply: homeState(data.profile),
       items: [],
       paid: 0,
@@ -928,17 +943,20 @@ export function InvoiceEditor() {
               <div className="bill-type-picker full">
                 <span className="bill-type-label">Bill ka type chuno</span>
                 <div className="bill-type-buttons">
-                  <button
-                    type="button"
-                    className={
-                      "bill-type-btn nongst" +
-                      (invoice.type === "Non-GST bill" ? " on" : "")
-                    }
-                    onClick={() => setType("Non-GST bill")}
-                  >
-                    Non-GST Bill
-                    <small>Bina GST wala bill</small>
-                  </button>
+                  {(data.profile.showNonGstBill !== false ||
+                    !data.profile.gstRegistered) && (
+                    <button
+                      type="button"
+                      className={
+                        "bill-type-btn nongst" +
+                        (invoice.type === "Non-GST bill" ? " on" : "")
+                      }
+                      onClick={() => setType("Non-GST bill")}
+                    >
+                      Non-GST Bill
+                      <small>Bina GST wala bill</small>
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={
